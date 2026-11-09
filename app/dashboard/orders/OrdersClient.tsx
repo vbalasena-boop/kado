@@ -632,7 +632,6 @@ export default function OrdersClient({
         /* ignore */
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [alertsOn]);
 
   // Sondage léger toutes les 15 s : son + notification à chaque nouvelle commande
@@ -747,7 +746,6 @@ export default function OrdersClient({
         /* notification indisponible : le son a suffi */
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nowMs, orders, alertsOn]);
 
   async function productAction(payload: Record<string, unknown>) {
