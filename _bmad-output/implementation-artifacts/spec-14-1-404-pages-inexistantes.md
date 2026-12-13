@@ -6,7 +6,7 @@ status: 'ready-for-dev'
 context: []
 ---
 
-**Agent :** autopilote
+**Agent :** codex
 **Niveau :** moyen
 **Priorité :** normale
 
