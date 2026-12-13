@@ -9057,6 +9057,10 @@ body:has(.vitrine) {
 .vitrine .v-plan-price { color: var(--plum); font-size: 37px; letter-spacing: -0.07em; }
 .vitrine .v-plan-price span { color: var(--ink-soft); font-size: 12px; letter-spacing: 0; }
 .vitrine .v-plan-sub { color: var(--ink); font-size: 13px; }
+/* `.temoin-quote` et `.temoins-notice` restaient en `--cream` (texte clair
+   pensé pour fond sombre), illisible sur le thème clair de la vitrine. */
+.vitrine .temoin-quote { color: var(--ink); }
+.vitrine .temoins-notice { color: var(--ink-soft); }
 .vitrine .v-plan-feats { margin: 18px 0; color: var(--ink-soft); font-size: 11px; }
 .vitrine .v-plan-feats li { padding: 6px 0; border-top: 1px solid #e7ded2; color: var(--ink-soft); }
 .vitrine .v-plan-feats li::first-letter { color: var(--leaf); }
