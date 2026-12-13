@@ -205,7 +205,10 @@ export default function Tarifs() {
             </div>
           ))}
         </div>
-        <p className="v-plan-note" style={{ textAlign: "center", marginTop: 16 }}>
+        {/* La carte « populaire » est agrandie en CSS via `transform: scale()` (≥761px),
+            ce qui ne réserve pas d'espace dans la grille : sans cette marge, sa bordure
+            déborde sur cette légende. */}
+        <p className="v-plan-note" style={{ textAlign: "center", marginTop: 56 }}>
           14 jours d'essai gratuit, sans carte bancaire, toutes fonctionnalités incluses
         </p>
       </section>
