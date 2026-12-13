@@ -28,7 +28,7 @@ const Body = z.object({
     })
     .optional(),
   order_tracking: z.boolean().optional(),
-  features: z.record(z.boolean()).optional(),
+  features: z.record(z.string(), z.boolean()).optional(),
 });
 
 export const POST = adminRoute({
