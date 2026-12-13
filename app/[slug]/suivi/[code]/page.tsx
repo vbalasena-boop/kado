@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { buildTheme } from "@/lib/theme";
 import TrackerClient from "./TrackerClient";
@@ -37,7 +38,7 @@ export default async function SuiviPage(
     .select("id, slug, name, logo_url")
     .eq("slug", params.slug)
     .maybeSingle();
-  if (!biz) return <Unavailable message="Commerce introuvable." />;
+  if (!biz) notFound();
 
   // Commande (lecture tolérante : service_mode / table_label optionnels)
   const baseCols = "code, status, items, total_cents";
@@ -59,9 +60,7 @@ export default async function SuiviPage(
       .limit(1)
       .maybeSingle()) as { data: any; error: any });
   }
-  if (!order) {
-    return <Unavailable message="Cette commande est introuvable ou a expiré." />;
-  }
+  if (!order) notFound();
 
   let themeCss = "";
   try {
