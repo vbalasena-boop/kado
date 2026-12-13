@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   PROSPECT_SEGMENTS,
   type ProspectSegment,
@@ -842,7 +843,7 @@ export default function ProspectionClient({
       <h2>🔎 Prospection</h2>
       <p style={{ color: "var(--g-ink2)", marginTop: -4 }}>
         Trouve des commerces à démarcher, classés par potentiel (peu d'avis
-        Google = fort potentiel Kado). <a href="/admin/prospection/instagram">📸 File Instagram →</a>
+        Google = fort potentiel Kado). <Link href="/admin/prospection/instagram">📸 File Instagram →</Link>
       </p>
 
       {stats && <StatsBand stats={stats} />}
@@ -1419,6 +1420,55 @@ function DmBadge({ p }: { p: ProspectRow }) {
   return <Pill {...PILL.none} title="Pas de compte Instagram" />;
 }
 
+/** Un tableau de conversion (ville ou secteur) — composant stable, hors render du parent. */
+function ConversionTable({
+  title,
+  rows,
+  labelFor,
+}: {
+  title: string;
+  rows: ConversionRow[];
+  labelFor: (k: string) => string;
+}) {
+  if (rows.length === 0) return null;
+  // Meilleur taux parmi les lignes assez contactées (fiabilité).
+  const eligible = rows.filter((r) => r.contacted >= 5);
+  const best = eligible.length
+    ? eligible.reduce((a, b) => (b.replied / b.contacted > a.replied / a.contacted ? b : a))
+    : null;
+  return (
+    <div style={{ flex: "1 1 320px", minWidth: 280 }}>
+      <h4 style={{ margin: "0 0 6px" }}>{title}</h4>
+      <div style={{ overflowX: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+          <thead>
+            <tr style={{ textAlign: "left", borderBottom: "2px solid var(--g-line)" }}>
+              <th style={th}>{title.includes("ville") ? "Ville" : "Secteur"}</th>
+              <th style={th}>Contactés</th>
+              <th style={th}>Réponses</th>
+              <th style={th}>Taux</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const rate = r.contacted > 0 ? Math.round((r.replied / r.contacted) * 100) : 0;
+              const isBest = Boolean(best && r.key === best.key && r.contacted >= 5);
+              return (
+                <tr key={r.key} style={{ borderBottom: "1px solid var(--g-line)", background: isBest ? "var(--g-good-bg)" : undefined }}>
+                  <td style={td}>{labelFor(r.key)} {isBest && "🏆"}</td>
+                  <td style={td}>{r.contacted}</td>
+                  <td style={td}>{r.replied}{r.clients ? ` (${r.clients} client${r.clients > 1 ? "s" : ""})` : ""}</td>
+                  <td style={td}>{rate}%</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 /** Tableaux de conversion par ville et par secteur (taux de réponse). */
 function ConversionTables({
   byCity,
@@ -1429,46 +1479,6 @@ function ConversionTables({
 }) {
   if (byCity.length === 0 && bySegment.length === 0) return null;
 
-  const Table = ({ title, rows, labelFor }: { title: string; rows: ConversionRow[]; labelFor: (k: string) => string }) => {
-    if (rows.length === 0) return null;
-    // Meilleur taux parmi les lignes assez contactées (fiabilité).
-    const eligible = rows.filter((r) => r.contacted >= 5);
-    const best = eligible.length
-      ? eligible.reduce((a, b) => (b.replied / b.contacted > a.replied / a.contacted ? b : a))
-      : null;
-    return (
-      <div style={{ flex: "1 1 320px", minWidth: 280 }}>
-        <h4 style={{ margin: "0 0 6px" }}>{title}</h4>
-        <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
-            <thead>
-              <tr style={{ textAlign: "left", borderBottom: "2px solid var(--g-line)" }}>
-                <th style={th}>{title.includes("ville") ? "Ville" : "Secteur"}</th>
-                <th style={th}>Contactés</th>
-                <th style={th}>Réponses</th>
-                <th style={th}>Taux</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => {
-                const rate = r.contacted > 0 ? Math.round((r.replied / r.contacted) * 100) : 0;
-                const isBest = Boolean(best && r.key === best.key && r.contacted >= 5);
-                return (
-                  <tr key={r.key} style={{ borderBottom: "1px solid var(--g-line)", background: isBest ? "var(--g-good-bg)" : undefined }}>
-                    <td style={td}>{labelFor(r.key)} {isBest && "🏆"}</td>
-                    <td style={td}>{r.contacted}</td>
-                    <td style={td}>{r.replied}{r.clients ? ` (${r.clients} client${r.clients > 1 ? "s" : ""})` : ""}</td>
-                    <td style={td}>{rate}%</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    );
-  };
-
   return (
     <div style={{ border: "1px solid var(--g-line)", borderRadius: 10, padding: 14, margin: "0 0 16px" }}>
       <h3 style={{ margin: "0 0 2px" }}>📈 Conversion par ville & secteur</h3>
@@ -1477,8 +1487,8 @@ function ConversionTables({
         sur les 🏆.
       </p>
       <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
-        <Table title="Par ville" rows={byCity} labelFor={(k) => k} />
-        <Table
+        <ConversionTable title="Par ville" rows={byCity} labelFor={(k) => k} />
+        <ConversionTable
           title="Par secteur"
           rows={bySegment}
           labelFor={(k) => SEGMENT_LABEL[k as ProspectSegment] ?? k}
