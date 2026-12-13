@@ -233,3 +233,31 @@ describe("adminRoute", () => {
     expect((await h(req())).status).toBe(200);
   });
 });
+
+describe("réglages admin : validation des fonctions avec Zod 4", () => {
+  it("accepte les booléens et ne persiste que les fonctions connues activées", async () => {
+    const { POST } = await import("@/app/api/admin/business/[id]/settings/route");
+    mocks.getAdminUser.mockResolvedValue({ id: "admin" });
+    const eq = vi.fn().mockResolvedValue({ error: null });
+    const update = vi.fn().mockReturnValue({ eq });
+    mocks.getAdminClient.mockReturnValue({ from: vi.fn().mockReturnValue({ update }) });
+    const res = await POST(req({ features: { beta: true, hide_branding: false, unknown: true } }), {
+      params: Promise.resolve({ id: "business" }),
+    });
+    expect(res.status).toBe(200);
+    expect(update).toHaveBeenCalledWith({ features: { beta: true } });
+    expect(eq).toHaveBeenCalledWith("id", "business");
+  });
+
+  it.each([{ beta: "true" }, { beta: 1 }, null, []])(
+    "rejette les fonctions invalides %j avant tout accès à la base",
+    async (features) => {
+      const { POST } = await import("@/app/api/admin/business/[id]/settings/route");
+      mocks.getAdminUser.mockResolvedValue({ id: "admin" });
+      const res = await POST(req({ features }));
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toBe("invalid_body");
+      expect(mocks.getAdminClient).not.toHaveBeenCalled();
+    }
+  );
+});
