@@ -1,5 +1,5 @@
 import { readPlayerId } from "@/lib/player";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { unstable_cache } from "next/cache";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { hasAccess, hasModule, hasClickCollect, getSessionUser } from "@/lib/auth";
@@ -120,9 +120,7 @@ export default async function Page(
 
   const { biz, config, cfgWide, prizes } = await loadPublicData(params.slug);
 
-  if (!biz) {
-    return <Unavailable message="Cet établissement n'existe pas." />;
-  }
+  if (!biz) notFound();
 
   // Mode test : réservé au propriétaire connecté (ou à un admin)
   let preview = false;
