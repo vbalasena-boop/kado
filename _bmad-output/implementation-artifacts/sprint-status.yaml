@@ -84,9 +84,10 @@ development_status:
   11-2-annuler-une-commande: done
   epic-11-retrospective: done
   vitrine-kado-signature: done
-  beeper-virtuel: ready-for-dev
-  crons-vers-schedules: ready-for-dev
-  simplifier-formules-tarifs: ready-for-dev
+  beeper-virtuel: review
+  14-1-404-pages-inexistantes: done
+  14-2-mises-a-jour-securite: done
+  crons-vers-schedules: review
   audit-global-securite-rgpd-a11y: done
   12-1-migrations-base-vierge: done
   13-1-tarifs-lisibles: done

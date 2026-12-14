@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { hasAccess, hasComptoir } from "@/lib/auth";
 import { buildTheme } from "@/lib/theme";
@@ -51,7 +52,7 @@ export default async function SuiviIndexPage(
       .maybeSingle();
     biz = data;
   }
-  if (!biz) return <Unavailable message="Commerce introuvable." />;
+  if (!biz) notFound();
   if (!hasAccess(biz)) {
     return <Unavailable message="Le suivi est momentanément indisponible." />;
   }
