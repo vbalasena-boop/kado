@@ -100,7 +100,7 @@ const PLATFORM_DOMAINS = [
 const PLACEHOLDER_LOCALS = ["utilisateur", "votreemail", "votremail", "nom", "prenom", "example", "exemple", "name", "user", "email"];
 
 // Handles Instagram réservés / cassés (jamais un vrai compte de commerce).
-const RESERVED_HANDLES = ["http", "https", "www", "home", "share", "sharer", "embed", "accounts", "tv", "reel", "reels", "explore", "stories", "p", "about"];
+const RESERVED_HANDLES = ["http", "https", "www", "home", "share", "sharer", "embed", "accounts", "tv", "reel", "reels", "explore", "stories", "p", "about", "popular", "directory", "legal", "developer", "static", "direct", "web", "privacy", "help"];
 
 function domainOf(email: string): string {
   return (email.split("@")[1] || "").toLowerCase();
@@ -122,6 +122,7 @@ export function isJunkEmail(email: string): boolean {
 export function isJunkHandle(handle: string): boolean {
   const h = handle.toLowerCase();
   if (RESERVED_HANDLES.includes(h)) return true;
+  if (/\.(?:php|js|css|png|jpe?g|gif|webp|svg|pdf|ico|html?)$/i.test(h)) return true;
   if (h.length < 2) return true;
   if (!/[a-z]/.test(h)) return true; // pas une seule lettre → suspect
   return false;

@@ -12,9 +12,12 @@
  */
 import { reportError } from "@/lib/report";
 import { isJunkHandle, isPlatformDomain } from "@/lib/prospection/enrich";
+import { handleMatchesBusiness } from "@/lib/prospection/handle-match";
 
 export interface SearchResult {
   link?: string;
+  title?: string;
+  snippet?: string;
 }
 
 const INSTA_LINK_RE =
@@ -26,10 +29,12 @@ export function serperConfigured(): boolean {
 }
 
 /** Extrait le premier handle Instagram valide d'une liste de résultats. */
-export function instagramHandleFromResults(results: SearchResult[]): string | null {
+export function instagramHandleFromResults(results: SearchResult[], businessName?: string): string | null {
   for (const r of results) {
     const m = INSTA_LINK_RE.exec(r.link ?? "");
-    if (m && !isJunkHandle(m[1])) return m[1].replace(/[._]+$/, "");
+    if (!m) continue;
+    const handle = m[1].replace(/[._]+$/, "");
+    if (!isJunkHandle(handle) && (!businessName || handleMatchesBusiness(businessName, handle))) return handle;
   }
   return null;
 }
@@ -78,7 +83,7 @@ export async function findInstagramViaSearch(
   city: string | null
 ): Promise<string | null> {
   const results = await serperSearch(`${name} ${city ?? ""} instagram`.trim());
-  return instagramHandleFromResults(results);
+  return instagramHandleFromResults(results, name);
 }
 
 /** Cherche le site officiel d'un commerce via recherche Google (Serper). */

@@ -1,6 +1,7 @@
 import { adminRoute } from "@/lib/api";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { isJunkEmail, isJunkHandle } from "@/lib/prospection/enrich";
+import { handleMatchesBusiness } from "@/lib/prospection/handle-match";
 import { scoreProspect } from "@/lib/prospection/score";
 
 export const dynamic = "force-dynamic";
@@ -9,6 +10,7 @@ export const maxDuration = 60;
 
 type Row = {
   id: string;
+  name: string;
   email: string | null;
   instagram_handle: string | null;
   google_rating: number | null;
@@ -27,7 +29,7 @@ export const POST = adminRoute({
     const { data, error } = await db
       .from("prospects")
       .select(
-        "id, email, instagram_handle, google_rating, google_reviews_count, google_last_review_at"
+        "id, name, email, instagram_handle, google_rating, google_reviews_count, google_last_review_at"
       )
       .or("email.not.is.null,instagram_handle.not.is.null")
       .limit(1000);
@@ -39,7 +41,8 @@ export const POST = adminRoute({
 
     for (const r of rows) {
       const badEmail = r.email != null && isJunkEmail(r.email);
-      const badHandle = r.instagram_handle != null && isJunkHandle(r.instagram_handle);
+      const badHandle = r.instagram_handle != null &&
+        (isJunkHandle(r.instagram_handle) || !handleMatchesBusiness(r.name, r.instagram_handle));
       if (!badEmail && !badHandle) continue;
 
       const email = badEmail ? null : r.email;

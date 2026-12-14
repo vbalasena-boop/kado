@@ -90,7 +90,7 @@ development_status:
   crons-vers-schedules: review
   simplifier-formules-tarifs: review
   commissions-vendeurs-securisees: review
-  prospection-handles-fiables: ready-for-dev
+  prospection-handles-fiables: review
   audit-global-securite-rgpd-a11y: done
   12-1-migrations-base-vierge: done
   13-1-tarifs-lisibles: done

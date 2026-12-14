@@ -32,4 +32,6 @@ Ne pas lancer `verifier.sh` (bac à sable) : `npx tsc --noEmit` + `npx eslint` +
 
 ## Reprise
 
-Fait : rien. Reste : tout.
+Fait : filtre des chemins/fichiers Instagram, correspondance nom/handle, recherche Serper et nettoyage des prospects adaptés ; 30 tests ciblés, TypeScript et ESLint passent.
+Reste : Claude lance les E2E et le vérificateur dans un environnement où `node_modules` est inscriptible ; ici `bash scripts/relais/verifier.sh` échoue dès `npm test` (EPERM dans `node_modules/.vite-temp`). Aucune base réelle ni navigateur utilisé.
+Prochaine commande : `bash scripts/relais/verifier.sh`.
