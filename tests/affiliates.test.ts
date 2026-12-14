@@ -56,8 +56,8 @@ describe("getAffiliateStats", () => {
         { id: "D", subscription_status: "suspended" },
       ],
       commissions: [
-        // A : client actif, 2e prélèvement passé → exigible
-        { business_id: "A", amount_cents: 3000, status: "due", created_at: daysAgo(35) },
+        // A : client actif, délai de sécurité (60 j) passé → exigible
+        { business_id: "A", amount_cents: 3000, status: "due", created_at: daysAgo(65) },
         // B : client actif mais trop récent → en attente
         { business_id: "B", amount_cents: 4500, status: "due", created_at: daysAgo(5) },
         // D : client parti → ni exigible ni en attente (caduque côté admin)

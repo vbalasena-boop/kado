@@ -1,3 +1,4 @@
+import { COMMISSION_HOLD_DAYS } from "@/lib/affiliates";
 import { getAdminUser } from "@/lib/admin-guard";
 import { getAdminClient } from "@/lib/supabase/admin";
 import VendeursClient, { AffiliateRow } from "./VendeursClient";
@@ -67,8 +68,8 @@ export default async function VendeursPage() {
     }
   }
 
-  // Exigible = client toujours actif ET ~2e prélèvement passé (30 jours).
-  const THIRTY_DAYS = 30 * 864e5;
+  // Exigible = client toujours actif ET délai de sécurité de 60 jours passé (30 jours).
+
   const bizStatus = new Map(referred.map((b) => [b.id, b.subscription_status]));
   const isActiveBiz = (id: string) =>
     ["active", "trial"].includes(bizStatus.get(id) ?? "");
@@ -94,7 +95,7 @@ export default async function VendeursPage() {
           (c) =>
             c.status === "due" &&
             isActiveBiz(c.business_id) &&
-            Date.now() - new Date(c.created_at).getTime() >= THIRTY_DAYS
+            Date.now() - new Date(c.created_at).getTime() >= (COMMISSION_HOLD_DAYS * 864e5)
         )
         .reduce((s, c) => s + c.amount_cents, 0),
       pendingCents: myComms
@@ -102,7 +103,7 @@ export default async function VendeursPage() {
           (c) =>
             c.status === "due" &&
             isActiveBiz(c.business_id) &&
-            Date.now() - new Date(c.created_at).getTime() < THIRTY_DAYS
+            Date.now() - new Date(c.created_at).getTime() < (COMMISSION_HOLD_DAYS * 864e5)
         )
         .reduce((s, c) => s + c.amount_cents, 0),
       lapsedCents: myComms

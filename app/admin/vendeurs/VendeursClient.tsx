@@ -16,8 +16,8 @@ export type AffiliateRow = {
   totalClients: number;
   trialClients: number;
   paidClients: number;
-  exigibleCents: number; // client actif + 2e prélèvement passé → à virer
-  pendingCents: number; // en attente du 2e prélèvement du client
+  exigibleCents: number; // client actif + 60 jours passés → à virer
+  pendingCents: number; // en attente du délai de sécurité
   lapsedCents: number; // client parti avant le 2e mois → caduque
   paidCents: number;
 };
@@ -184,7 +184,7 @@ export default function VendeursClient({
         <p className="muted">
           Commissions par défaut : Fidélité <b>20 €</b> · Jeux <b>20 €</b> ·
           Complet <b>45 €</b> par client signé — versées après le{" "}
-          <b>2ᵉ prélèvement</b> du client (caduques s'il part avant).
+          <b>2ᵉ prélèvement + environ 30 jours</b> du client (caduques s'il part avant).
         </p>
       </div>
 
@@ -251,7 +251,7 @@ export default function VendeursClient({
             </p>
             <p>
               💶 À virer maintenant : <b>{eur(r.exigibleCents)}</b> · ⏳ en
-              attente du 2ᵉ mois : {eur(r.pendingCents)} · déjà versé :{" "}
+              attente du délai de sécurité : {eur(r.pendingCents)} · déjà versé :{" "}
               {eur(r.paidCents)}
               {r.lapsedCents > 0 && (
                 <>

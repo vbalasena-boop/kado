@@ -48,8 +48,8 @@ function Pitch({ loggedIn }: { loggedIn: boolean }) {
               commission est validée automatiquement.
             </li>
             <li>
-              Vous êtes payé par virement après le 2ᵉ prélèvement de votre
-              client, sur simple facture.
+              Vous êtes payé par virement environ 30 jours après le 2ᵉ prélèvement de votre
+              client, sur simple facture. La commission est annulée en cas de remboursement ou litige.
             </li>
           </ol>
         </div>

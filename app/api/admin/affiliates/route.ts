@@ -2,7 +2,7 @@ import { z } from "zod";
 import { adminRoute } from "@/lib/api";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, emailLayout } from "@/lib/email";
-import { DEFAULT_COMMISSIONS } from "@/lib/affiliates";
+import { DEFAULT_COMMISSIONS, COMMISSION_HOLD_DAYS } from "@/lib/affiliates";
 
 const PostBody = z.object({
   name: z.any().optional(),
@@ -78,7 +78,7 @@ export const PATCH = adminRoute({
     const db = getAdminClient();
 
     // Commissions dues du vendeur, avec l'état d'abonnement du client :
-    // exigible = client toujours actif ET 2e prélèvement passé (~30 jours).
+    // exigible = client toujours actif ET délai de sécurité de 60 jours passé.
     async function dueWithBizStatus(affiliateId: string) {
       const { data: comms } = await db
         .from("affiliate_commissions")
@@ -101,7 +101,7 @@ export const PATCH = adminRoute({
         ),
       }));
     }
-    const THIRTY_DAYS = 30 * 864e5;
+
 
     if (body.action === "mark_paid") {
       // Seules les commissions EXIGIBLES → payées (après facture + virement).
@@ -110,14 +110,15 @@ export const PATCH = adminRoute({
         .filter(
           (c) =>
             c.bizActive &&
-            Date.now() - new Date(c.created_at).getTime() >= THIRTY_DAYS
+            Date.now() - new Date(c.created_at).getTime() >= (COMMISSION_HOLD_DAYS * 864e5)
         )
         .map((c) => c.id);
       if (ids.length === 0) return Response.json({ ok: true, paid: 0 });
       const { error } = await db
         .from("affiliate_commissions")
         .update({ status: "paid", paid_at: new Date().toISOString() })
-        .in("id", ids);
+        .in("id", ids)
+        .eq("status", "due");
       if (error) return Response.json({ error: "update_failed" }, { status: 500 });
       return Response.json({ ok: true, paid: ids.length });
     }
@@ -130,7 +131,8 @@ export const PATCH = adminRoute({
       const { error } = await db
         .from("affiliate_commissions")
         .update({ status: "canceled" })
-        .in("id", ids);
+        .in("id", ids)
+        .eq("status", "due");
       if (error) return Response.json({ error: "update_failed" }, { status: 500 });
       return Response.json({ ok: true, canceled: ids.length });
     }
@@ -159,7 +161,7 @@ export const PATCH = adminRoute({
               preview: "Vous pouvez commencer à recommander Kado.",
               heading: "Bienvenue dans le programme ! 🤝",
               emoji: "🚀",
-              bodyHtml: `Bonjour ${aff.name},<br><br>Votre profil promoteur est <b>activé</b>. Votre lien personnel :<br><br><b>https://kado-app.fr?ref=${aff.code}</b><br><br>Chaque commerce qui s'inscrit via ce lien puis s'abonne vous rapporte une commission (Fidélité 20&nbsp;€ · Jeux 20&nbsp;€ · Complet 45&nbsp;€), versée après son 2ᵉ prélèvement sur simple facture.<br><br>Suivez vos résultats en temps réel sur <a href="https://kado-app.fr/vendeur">kado-app.fr/vendeur</a> (connectez-vous avec cet e-mail) — la plaquette de vente y est téléchargeable.`,
+              bodyHtml: `Bonjour ${aff.name},<br><br>Votre profil promoteur est <b>activé</b>. Votre lien personnel :<br><br><b>https://kado-app.fr?ref=${aff.code}</b><br><br>Chaque commerce qui s'inscrit via ce lien puis s'abonne vous rapporte une commission (Fidélité 20&nbsp;€ · Jeux 20&nbsp;€ · Complet 45&nbsp;€), versée environ 30 jours après son 2ᵉ prélèvement sur simple facture, annulée en cas de remboursement ou litige.<br><br>Suivez vos résultats en temps réel sur <a href="https://kado-app.fr/vendeur">kado-app.fr/vendeur</a> (connectez-vous avec cet e-mail) — la plaquette de vente y est téléchargeable.`,
             }),
           });
         } catch {

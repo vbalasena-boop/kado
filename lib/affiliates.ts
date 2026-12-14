@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-/** Barème par défaut (centimes) : ≈ 1er mois arrondi, versé après le 2e
+/** Barème par défaut (centimes) : ≈ 1er mois arrondi, versé environ 30 jours après le 2e
  *  prélèvement du client. */
 export const DEFAULT_COMMISSIONS = {
   roue: 2000,
@@ -17,10 +17,10 @@ export type AffiliateStats = {
   paidCents: number;
 };
 
-const THIRTY_DAYS = 30 * 864e5;
+export const COMMISSION_HOLD_DAYS = 60;
 
 /** Stats d'un vendeur : clients amenés + commissions, mêmes règles que
- *  l'admin (exigible = client actif ET ~2e prélèvement passé). */
+ *  l'admin (exigible = client actif ET délai de sécurité de 60 jours passé). */
 export async function getAffiliateStats(
   db: SupabaseClient,
   affiliateId: string
@@ -67,7 +67,7 @@ export async function getAffiliateStats(
         (c) =>
           c.status === "due" &&
           isActiveBiz(c.business_id) &&
-          Date.now() - new Date(c.created_at).getTime() >= THIRTY_DAYS
+          Date.now() - new Date(c.created_at).getTime() >= (COMMISSION_HOLD_DAYS * 864e5)
       )
     ),
     pendingCents: sum(
@@ -75,7 +75,7 @@ export async function getAffiliateStats(
         (c) =>
           c.status === "due" &&
           isActiveBiz(c.business_id) &&
-          Date.now() - new Date(c.created_at).getTime() < THIRTY_DAYS
+          Date.now() - new Date(c.created_at).getTime() < (COMMISSION_HOLD_DAYS * 864e5)
       )
     ),
     paidCents: sum(comms.filter((c) => c.status === "paid")),

@@ -13,6 +13,43 @@ import {
   formatEuros,
 } from "@/lib/orders";
 
+/** Annulation conditionnelle : un versement effectué reste immuable. */
+async function cancelSellerCommission(ch: Stripe.Charge, reason: string) {
+  const customerId = typeof ch.customer === "string" ? ch.customer : ch.customer?.id;
+  if (!customerId) return;
+  const db = getAdminClient();
+  const { data: business, error: businessError } = await db.from("businesses")
+    .select("id, name").eq("stripe_customer_id", customerId).maybeSingle();
+  if (businessError) throw businessError;
+  if (!business) return;
+  const { error } = await db.from("affiliate_commissions")
+    .update({ status: "canceled" }).eq("business_id", business.id).eq("status", "due");
+  if (error) throw error;
+  // Lire après l'update protège aussi le cas où l'admin vient de payer.
+  const { data: paid, error: paidError } = await db.from("affiliate_commissions")
+    .select("affiliate_id, amount_cents").eq("business_id", business.id).eq("status", "paid");
+  if (paidError) throw paidError;
+  const adminEmail = (process.env.ADMIN_EMAILS || "").split(",")[0]?.trim();
+  if (!adminEmail) return;
+  for (const commission of paid ?? []) {
+    const { data: seller, error: sellerError } = await db.from("affiliates")
+      .select("name").eq("id", commission.affiliate_id).maybeSingle();
+    if (sellerError) throw sellerError;
+    const escape = (value: string) => value.replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+    await sendEmail({
+      to: adminEmail,
+      subject: "Commission vendeur à récupérer",
+      html: emailLayout({
+        preview: "Une commission déjà versée nécessite une reprise.",
+        heading: "Commission à récupérer",
+        emoji: "↩️",
+        bodyHtml: `Vendeur : <b>${escape(seller?.name ?? commission.affiliate_id)}</b><br>Client : <b>${escape(business.name ?? business.id)}</b><br>Motif : ${reason}<br>Montant à récupérer : <b>${(commission.amount_cents / 100).toFixed(2)} €</b>.`,
+      }),
+    });
+  }
+}
+
 /** Retrouve l'établissement lié à une facture (via metadata ou customer). */
 async function resolveBusinessId(
   stripe: Stripe,
@@ -465,7 +502,7 @@ export async function POST(req: NextRequest) {
                           cb.name ?? cb.id
                         }</b> (formule <b>${plan}</b>), amené par <b>${
                           aff.name
-                        }</b>, vient de régler son premier abonnement.<br><br>Commission acquise : <b>${euros}&nbsp;€</b> — à virer après le <b>2ᵉ prélèvement</b> du client (elle apparaîtra « à virer » dans l'admin à ce moment-là).<br><br>Récapitulatif dans <a href="https://kado-app.fr/admin/vendeurs">Admin → Vendeurs</a> — demandez sa facture au vendeur puis marquez la commission comme payée.`,
+                        }</b>, vient de régler son premier abonnement.<br><br>Commission créée : <b>${euros}&nbsp;€</b> — à virer environ 30 jours après le <b>2ᵉ prélèvement</b> du client (annulée en cas de remboursement ou litige ; elle apparaîtra « à virer » dans l'admin à ce moment-là).<br><br>Récapitulatif dans <a href="https://kado-app.fr/admin/vendeurs">Admin → Vendeurs</a> — demandez sa facture au vendeur puis marquez la commission comme payée.`,
                       }),
                     });
                   }
@@ -479,7 +516,7 @@ export async function POST(req: NextRequest) {
                         emoji: "💶",
                         bodyHtml: `Bonne nouvelle : le commerce <b>${
                           cb.name ?? "que vous avez amené"
-                        }</b> vient de régler son premier abonnement Kado.<br><br>Votre commission de <b>${euros}&nbsp;€</b> est acquise. Elle vous sera versée après le <b>2ᵉ prélèvement</b> de votre client (environ un mois) — envoyez alors votre facture à Kado pour recevoir le virement.`,
+                        }</b> vient de régler son premier abonnement Kado.<br><br>Votre commission de <b>${euros}&nbsp;€</b> est créée. Elle est annulée en cas de remboursement ou litige. Elle vous sera versée environ 30 jours après le <b>2ᵉ prélèvement</b> de votre client — envoyez alors votre facture à Kado pour recevoir le virement.`,
                       }),
                     });
                   }
@@ -676,7 +713,24 @@ export async function POST(req: NextRequest) {
         if (session.metadata?.kind === "order") await cancelPendingOrder(session);
         break;
       }
+      case "charge.dispute.created": {
+        const dispute = event.data.object as Stripe.Dispute;
+        const charge = typeof dispute.charge === "string"
+          ? await stripe.charges.retrieve(dispute.charge)
+          : dispute.charge;
+        if (charge) await cancelSellerCommission(charge, "litige");
+        break;
+      }
       case "charge.refunded": {
+        const charge = event.data.object as Stripe.Charge;
+        const invoiceRef = (charge as Stripe.Charge & { invoice?: string | Stripe.Invoice | null }).invoice;
+        if (charge.amount > 0 && charge.amount_refunded >= charge.amount && invoiceRef) {
+          const invoice = typeof invoiceRef === "string"
+            ? await stripe.invoices.retrieve(invoiceRef) : invoiceRef;
+          const subscription = (invoice as Stripe.Invoice & { subscription?: unknown }).subscription
+            ?? invoice.parent?.subscription_details?.subscription;
+          if (subscription) await cancelSellerCommission(charge, "remboursement total");
+        }
         // Reprise de parrainage — approche PRUDENTE : on ne mute pas Stripe
         // automatiquement (impossible de cibler de façon fiable le coupon du
         // bon filleul). On DÉTECTE le cas et on ALERTE l'admin pour qu'il

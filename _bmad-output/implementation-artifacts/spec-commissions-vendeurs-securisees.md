@@ -31,4 +31,6 @@ Ne pas lancer `verifier.sh` (bac à sable) : `npx tsc --noEmit` + `npx eslint` +
 
 ## Reprise
 
-Fait : rien. Reste : tout. Prochaine commande : implémenter les critères 1 à 5.
+Fait : délai partagé de 60 jours, annulation conditionnelle des commissions dues sur remboursement total d’abonnement/litige, alerte admin pour les commissions payées, textes actualisés et 9 nouveaux tests ajoutés. TypeScript OK ; ESLint ciblé OK (4 avertissements préexistants) ; diff vérifié. Aucun commit/push, navigateur, base réelle, build ou E2E.
+Reste : exécuter les tests hors sandbox et faire la relecture Claude. Vitest standard et verifier.sh bloqués par EPERM dans node_modules/.vite-temp ; essai natif bloqué par __dirname dans vitest.config.mts (arrêt après deux essais ciblés). tests/affiliates.test.ts conservé intact : son attente d’exigibilité à 35 jours est incompatible avec le nouveau délai et doit être adaptée par Claude. Les rejeux ne modifient pas les commissions annulées/payées ; une alerte paid peut être renvoyée à chaque rejeu (pas de journal de déduplication ajouté).
+Prochaine commande : npx vitest run tests/commissions-vendeurs-securisees.test.ts tests/stripe-webhook.test.ts tests/affiliates.test.ts, puis bash scripts/relais/verifier.sh après adaptation du test historique ; Claude lancera les E2E.

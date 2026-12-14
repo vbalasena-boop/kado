@@ -90,8 +90,8 @@ export default function StatsView({ data }: { data: VendorStatsData }) {
             Barème : Fidélité <b>{data.commissionFidelite} €</b> · Jeux{" "}
             <b>{data.commissionRoue} €</b> · Complet{" "}
             <b>{data.commissionComplet} €</b> par client signé. La commission
-            est acquise au premier paiement du client et versée après son 2ᵉ
-            prélèvement mensuel, sur facture.
+            est créée au premier paiement du client et versée environ 30 jours après son 2ᵉ
+            prélèvement mensuel, sur facture. Elle est annulée en cas de remboursement ou litige.
           </p>
         </div>
 
