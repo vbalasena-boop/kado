@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
   // Vercel (Settings → Environment Variables) pour que le cron s'exécute.
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
+    return Response.json({ error: "forbidden" }, { status: 403 });
   }
 
   const db = getAdminClient();

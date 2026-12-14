@@ -85,6 +85,8 @@ development_status:
   epic-11-retrospective: done
   vitrine-kado-signature: done
   beeper-virtuel: ready-for-dev
+  crons-vers-schedules: ready-for-dev
+  simplifier-formules-tarifs: ready-for-dev
   audit-global-securite-rgpd-a11y: done
   12-1-migrations-base-vierge: done
   13-1-tarifs-lisibles: done

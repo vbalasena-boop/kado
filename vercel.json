@@ -1,24 +1,30 @@
 {
-  "crons": [
-    {
-      "path": "/api/cron/daily",
-      "schedule": "0 8 * * *"
-    },
-    {
-      "path": "/api/cron/health",
-      "schedule": "30 8 * * *"
-    },
-    {
-      "path": "/api/cron/prospection",
-      "schedule": "0 7 * * 1-5"
-    },
-    {
-      "path": "/api/cron/email",
-      "schedule": "0 9 * * *"
-    },
-    {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "keepalive": {
       "path": "/api/cron/keepalive",
-      "schedule": "0 6 * * *"
+      "schedule": "0 6 * * *",
+      "requestMethod": "GET"
+    },
+    "health": {
+      "path": "/api/cron/health",
+      "schedule": "30 8 * * *",
+      "requestMethod": "GET"
+    },
+    "prospection": {
+      "path": "/api/cron/prospection",
+      "schedule": "0 7 * * 1-5",
+      "requestMethod": "GET"
+    },
+    "email": {
+      "path": "/api/cron/email",
+      "schedule": "0 9 * * *",
+      "requestMethod": "GET"
+    },
+    "daily": {
+      "path": "/api/cron/daily",
+      "schedule": "0 8 * * *",
+      "requestMethod": "GET"
     }
-  ]
+  }
 }
