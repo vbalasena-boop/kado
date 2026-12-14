@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 const PRICE_MAP: Record<string, string | undefined> = {
+  essentiel: process.env.STRIPE_PRICE_ESSENTIEL,
   roue: process.env.STRIPE_PRICE_ROUE,
   fidelite: process.env.STRIPE_PRICE_FIDELITE,
   complet: process.env.STRIPE_PRICE_COMPLET,
@@ -27,7 +28,7 @@ export async function POST(req: NextRequest) {
   }
 
   const plan = body.plan;
-  if (!plan || !["roue", "fidelite", "complet", "comptoir"].includes(plan)) {
+  if (!plan || !["essentiel", "roue", "fidelite", "complet", "comptoir"].includes(plan)) {
     return Response.json({ error: "invalid_plan" }, { status: 400 });
   }
 
@@ -43,6 +44,9 @@ export async function POST(req: NextRequest) {
   }
 
   const newPriceId = PRICE_MAP[plan];
+  if (!newPriceId && plan === "essentiel") {
+    return Response.json({ error: "essentiel_price_not_configured" }, { status: 500 });
+  }
   if (!newPriceId) {
     await db.from("businesses").update({ plan }).eq("id", business.id);
     return Response.json({ ok: true });
@@ -59,7 +63,7 @@ export async function POST(req: NextRequest) {
     const pid = typeof it.price === "string" ? it.price : it.price?.id;
     return pid && planPrices.includes(pid);
   });
-  const itemId = planItem?.id ?? sub.items.data[0]?.id;
+  const itemId = planItem?.id ?? (plan === "essentiel" ? undefined : sub.items.data[0]?.id);
   if (!itemId) {
     return Response.json({ error: "no_sub_item" }, { status: 500 });
   }

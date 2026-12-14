@@ -22,65 +22,29 @@ export const metadata = publicMetadata(
 
 const PLANS = [
   {
-    id: "fidelite",
-    name: "Fidélité",
+    id: "essentiel",
+    name: "Essentiel",
     price: "19",
-    desc: "Idéal pour fidéliser vos clients réguliers",
+    desc: "Jeux et fidélité pour faire revenir vos clients",
     features: [
-      "Illimité, sans palier de clients ni de joueurs",
-      "Carte à tampons digitale",
-      "Récompense personnalisable",
+      "3 jeux : roue, grattage, machine à sous",
+      "Carte à tampons digitale et récompenses",
       "Anniversaires automatiques & parrainage",
+      "Personnalisation, QR code et validation en caisse",
+      "Statistiques et export CSV",
       "Option campagnes e-mail + notifs push (+15 €/mois)",
-      "QR code client + validation en caisse",
-      "Statistiques d'inscription",
-      "Anti-triche & conformité RGPD",
     ],
   },
   {
     id: "complet",
     name: "Complet",
     price: "44",
-    desc: "Tout inclus : jeux, fidélité, commande en ligne, bipeur",
+    desc: "Jeux, fidélité, commande en ligne et bipeur",
     popular: true,
     features: [
-      "Illimité, sans palier de clients ni de joueurs",
-      "Tout ce qui est dans Jeux",
-      "Tout ce qui est dans Fidélité",
+      "Tout ce qui est dans Essentiel",
       "Commande en ligne (click & collect) incluse",
       "Suivi au comptoir + bipeur digital inclus",
-    ],
-  },
-  {
-    id: "roue",
-    name: "Jeux",
-    price: "19",
-    desc: "Un petit jeu qui donne envie de revenir",
-    features: [
-      "Illimité, sans palier de clients ni de joueurs",
-      "3 jeux : roue, grattage, machine à sous",
-      "Avis Google facultatif + Instagram",
-      "Personnalisation (logo, couleurs, fond)",
-      "Affiche & QR code à imprimer",
-      "Validation en caisse (scan)",
-      "Capture d'e-mails (base marketing)",
-      "Statistiques et export CSV",
-      "Anti-triche & conformité RGPD",
-    ],
-  },
-  {
-    id: "comptoir",
-    name: "Comptoir",
-    price: "19",
-    desc: "Le bipeur digital, vos clients prévenus sur leur téléphone",
-    features: [
-      "Le client prend un numéro en scannant un QR",
-      "Suivi de commande en direct",
-      "Alerte quand c'est prêt (notification + e-mail)",
-      "Commande en ligne (click & collect) incluse",
-      "Compatible avec votre caisse actuelle",
-      "Illimité, plus de bipeurs à acheter",
-      "Aussi disponible en option (+12 €/mois) sur les autres formules",
     ],
   },
 ];
@@ -147,6 +111,7 @@ export default function Tarifs() {
         </nav>
       </header>
 
+      <style>{`.vitrine .essential-plans { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); max-width: 760px; }`}</style>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
         "@context": "https://schema.org",
         "@graph": [
@@ -155,7 +120,7 @@ export default function Tarifs() {
         ],
       }) }} />
       <section className="v-hero tarif-hero" style={{ paddingBottom: 10 }}>
-        <div className="v-badge">4 formules, sans engagement</div>
+        <div className="v-badge">2 formules, sans engagement</div>
         <h1>
           Découvrez les <span>tarifs Kado</span>
         </h1>
@@ -179,13 +144,13 @@ export default function Tarifs() {
       </section>
 
       <section className="v-section">
-        <div className="v-plans-row">
+        <div className="v-plans-row essential-plans">
           {PLANS.map((p) => (
             <div
               className={`v-plan${p.popular ? " popular" : ""}`}
               key={p.id}
             >
-              {p.popular && <div className="v-plan-pop">Le plus populaire</div>}
+              {p.popular && <div className="v-plan-pop">Tout inclus</div>}
               <div className="v-plan-name">{p.name}</div>
               <div className="v-plan-price">
                 {p.price}&nbsp;€<span>/mois</span>
@@ -208,6 +173,10 @@ export default function Tarifs() {
             déborde sur cette légende. */}
         <p className="v-plan-note" style={{ textAlign: "center", marginTop: 56 }}>
           14 jours d'essai gratuit, sans carte bancaire, toutes fonctionnalités incluses
+        </p>
+        <p className="v-lede">Besoin du bipeur seul ? Comptoir reste disponible à 19 €/mois,
+          ou en option suivi au comptoir à +12 €/mois sur Essentiel.
+          <a href="/login?signup=1"> Choisir Comptoir depuis votre espace</a>.
         </p>
       </section>
 

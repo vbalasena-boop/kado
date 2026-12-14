@@ -5,25 +5,18 @@ import { CATEGORIES } from "@/lib/categories";
 
 const PLANS = [
   {
-    id: "roue",
-    emoji: "🎡",
-    label: "Jeux",
+    id: "essentiel",
+    emoji: "🎁",
+    label: "Essentiel",
     price: "19",
-    desc: "3 jeux au choix, avis Google & Instagram",
-  },
-  {
-    id: "fidelite",
-    emoji: "🎟️",
-    label: "Fidélité",
-    price: "19",
-    desc: "Carte à tampons digitale",
+    desc: "Jeux et carte de fidélité digitale",
   },
   {
     id: "complet",
     emoji: "⭐",
     label: "Complet",
     price: "44",
-    desc: "Tout Kado (jeux, fidélité, commande, bipeur) — le meilleur tarif",
+    desc: "Tout Kado (jeux, fidélité, commande, bipeur)",
     recommended: true,
   },
   {

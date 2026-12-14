@@ -4,28 +4,11 @@ import { useState } from "react";
 
 const PLANS = [
   {
-    id: "roue",
-    emoji: "🎡",
-    label: "Jeux",
+    id: "essentiel",
+    emoji: "🎁",
+    label: "Essentiel",
     price: "19",
-    features: [
-      "3 jeux : roue, grattage, machine à sous",
-      "Avis Google + Instagram",
-      "Personnalisation complète",
-      "QR code, stats, validation",
-    ],
-  },
-  {
-    id: "fidelite",
-    emoji: "🎟️",
-    label: "Fidélité",
-    price: "19",
-    features: [
-      "Carte à tampons digitale",
-      "Récompense personnalisable",
-      "QR code client + validation",
-      "Stats d'inscription",
-    ],
+    features: ["3 jeux au choix", "Carte de fidélité digitale", "Anniversaires et parrainage", "QR code, statistiques et validation"],
   },
   {
     id: "complet",
@@ -35,8 +18,6 @@ const PLANS = [
     features: [
       "Jeux + carte de fidélité",
       "Commande en ligne + bipeur digital inclus",
-      "Le meilleur tarif combiné",
-      "13 € d'économie / mois vs 3 formules",
     ],
     recommended: true,
   },
@@ -55,6 +36,7 @@ const PLANS = [
 ];
 
 const PLAN_LABEL: Record<string, string> = {
+  essentiel: "Essentiel (19 €/mois)",
   roue: "Jeux (19 €/mois)",
   fidelite: "Fidélité (19 €/mois)",
   complet: "Complet (44 €/mois)",
@@ -218,7 +200,7 @@ export default function BillingClient({
       if (d.url) window.location.href = d.url;
       else {
         alert(
-          d.error === "no_price_configured"
+          d.error === "no_price_configured" || d.error === "essentiel_price_not_configured"
             ? "Abonnement non configuré (tarif Stripe manquant)."
             : d.error === "setup_not_configured"
             ? "Option installation non configurée (tarif Stripe manquant)."
@@ -248,7 +230,9 @@ export default function BillingClient({
         setPlanMsg("Formule mise à jour !");
         setTimeout(() => window.location.reload(), 1200);
       } else {
-        setPlanMsg("Échec du changement. Réessayez.");
+        setPlanMsg(d.error === "essentiel_price_not_configured"
+          ? "La formule Essentiel est temporairement indisponible. Contactez le support."
+          : "Échec du changement. Réessayez.");
       }
     } catch {
       setPlanMsg("Connexion impossible.");

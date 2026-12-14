@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 const PRICE_MAP: Record<string, string | undefined> = {
+  essentiel: process.env.STRIPE_PRICE_ESSENTIEL,
   roue: process.env.STRIPE_PRICE_ROUE,
   fidelite: process.env.STRIPE_PRICE_FIDELITE,
   complet: process.env.STRIPE_PRICE_COMPLET,
@@ -20,6 +21,7 @@ const SETUP_MAP: Record<string, string | undefined> = {
 };
 
 function resolvePriceId(plan: string): string | null {
+  if (plan === "essentiel") return PRICE_MAP.essentiel || null;
   return PRICE_MAP[plan] || process.env.STRIPE_PRICE_ID || null;
 }
 
@@ -38,13 +40,13 @@ export async function POST(req: NextRequest) {
   }
   const address = (body.address || "").trim().slice(0, 200) || null;
 
-  const plan = ["roue", "fidelite", "complet", "comptoir"].includes(body.plan ?? "")
+  const plan = ["essentiel", "roue", "fidelite", "complet", "comptoir"].includes(body.plan ?? "")
     ? body.plan!
     : biz.plan || "roue";
 
   const priceId = resolvePriceId(plan);
   if (!priceId) {
-    return Response.json({ error: "no_price_configured" }, { status: 500 });
+    return Response.json({ error: plan === "essentiel" ? "essentiel_price_not_configured" : "no_price_configured" }, { status: 500 });
   }
 
   // Option installation : refuse plutôt que d'ignorer silencieusement

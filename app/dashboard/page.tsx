@@ -352,6 +352,7 @@ export default async function DashboardHome(
   }
 
   const PLAN_LABEL: Record<string, string> = {
+    essentiel: "Essentiel",
     roue: "Jeux",
     fidelite: "Fidélité",
     complet: "Complet",

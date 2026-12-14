@@ -11,6 +11,7 @@ const Body = z.object({
 });
 
 const PRICE_MAP: Record<string, string | undefined> = {
+  essentiel: process.env.STRIPE_PRICE_ESSENTIEL,
   roue: process.env.STRIPE_PRICE_ROUE,
   fidelite: process.env.STRIPE_PRICE_FIDELITE,
   complet: process.env.STRIPE_PRICE_COMPLET,
@@ -26,7 +27,7 @@ export const POST = adminRoute({
   schema: Body,
   handler: async ({ body, params }) => {
     const plan = body.plan;
-    if (!plan || !["roue", "fidelite", "complet", "comptoir"].includes(plan)) {
+    if (!plan || !["essentiel", "roue", "fidelite", "complet", "comptoir"].includes(plan)) {
       return Response.json({ error: "invalid_plan" }, { status: 400 });
     }
 
@@ -40,6 +41,9 @@ export const POST = adminRoute({
 
     let stripeAdjusted = false;
     const newPriceId = PRICE_MAP[plan];
+    if (biz.stripe_subscription_id && plan === "essentiel" && !newPriceId) {
+      return Response.json({ error: "essentiel_price_not_configured" }, { status: 500 });
+    }
     if (biz.stripe_subscription_id && newPriceId) {
       try {
         const stripe = getStripe();
@@ -60,6 +64,9 @@ export const POST = adminRoute({
           });
           stripeAdjusted = true;
         } else {
+          if (plan === "essentiel") {
+            return Response.json({ error: "no_sub_item" }, { status: 500 });
+          }
           // article de formule introuvable (anciens prix ?) : on synchronise au
           // moins les métadonnées pour que le webhook ne réécrive pas la base
           await stripe.subscriptions.update(biz.stripe_subscription_id, {

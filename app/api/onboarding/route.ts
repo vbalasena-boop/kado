@@ -52,9 +52,9 @@ export const POST = publicRoute({
     }
     const name = (body.name || "").trim();
     if (!name) return Response.json({ error: "name_required" }, { status: 400 });
-    const plan = ["roue", "fidelite", "complet", "comptoir"].includes(body.plan ?? "")
+    const plan = ["essentiel", "roue", "fidelite", "complet", "comptoir"].includes(body.plan ?? "")
       ? body.plan!
-      : "roue";
+      : "essentiel";
     // Téléphone : on ne garde que chiffres, + et espaces
     const phone =
       (body.phone || "").replace(/[^\d+ .-]/g, "").trim().slice(0, 20) || null;
@@ -188,7 +188,7 @@ export const POST = publicRoute({
         business_id: biz.id,
         primary_color: "#ffc24d",
         compliance_note: "Le cadeau n'est pas conditionné à la note laissée.",
-        loyalty_enabled: plan === "fidelite" || plan === "complet",
+        loyalty_enabled: plan === "essentiel" || plan === "fidelite" || plan === "complet",
       });
       if (error) reportError(error, { where: "onboarding.wheel_config" });
     }

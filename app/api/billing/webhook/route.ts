@@ -65,14 +65,24 @@ async function applySubscription(sub: Stripe.Subscription) {
     ? new Date(rawPeriodEnd * 1000).toISOString()
     : null;
 
-  const plan = sub.metadata?.plan;
+  const prices: Record<string, string | undefined> = {
+    essentiel: process.env.STRIPE_PRICE_ESSENTIEL,
+    roue: process.env.STRIPE_PRICE_ROUE,
+    fidelite: process.env.STRIPE_PRICE_FIDELITE,
+    complet: process.env.STRIPE_PRICE_COMPLET,
+    comptoir: process.env.STRIPE_PRICE_COMPTOIR,
+  };
+  const pricePlan = Object.entries(prices).find(([, price]) =>
+    price && sub.items?.data?.some((item) => item.price?.id === price)
+  )?.[0];
+  const plan = pricePlan ?? sub.metadata?.plan;
   const patch: Record<string, unknown> = {
     stripe_subscription_id: sub.id,
     subscription_status: active ? "active" : "suspended",
     status: active ? "active" : "suspended",
     subscription_ends_at: endsAt,
   };
-  if (plan && ["roue", "fidelite", "complet", "comptoir"].includes(plan)) {
+  if (plan && ["essentiel", "roue", "fidelite", "complet", "comptoir"].includes(plan)) {
     patch.plan = plan;
   }
   // Abonnement résilié : l'option Campagnes (article payant) disparaît avec
@@ -426,7 +436,7 @@ export async function POST(req: NextRequest) {
                 const amount =
                   plan === "complet"
                     ? aff.commission_complet_cents
-                    : plan === "fidelite"
+                    : plan === "fidelite" || plan === "essentiel"
                       ? aff.commission_fidelite_cents
                       : aff.commission_roue_cents;
                 // insert : échoue silencieusement si déjà créée (index unique)

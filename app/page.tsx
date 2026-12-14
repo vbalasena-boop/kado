@@ -80,52 +80,29 @@ const BENEFITS = [
 
 const PLANS = [
   {
-    id: "roue",
-    name: "Jeux",
+    id: "essentiel",
+    name: "Essentiel",
     price: "19",
-    desc: "Un petit jeu pour vos clients",
+    desc: "Jeux et fidélité pour faire revenir vos clients",
     features: [
       "3 jeux : roue, grattage, machine à sous",
-      "Avis Google facultatif + Instagram",
-      "Option campagnes e-mail + notifs (+15 €)",
-      "QR code, stats, validation",
+      "Carte à tampons digitale et récompenses",
+      "Anniversaires automatiques & parrainage",
+      "Personnalisation, QR code et validation en caisse",
+      "Statistiques et export CSV",
+      "Option campagnes e-mail + notifs push (+15 €/mois)",
     ],
   },
   {
     id: "complet",
     name: "Complet",
     price: "44",
-    desc: "Tout Kado, le meilleur tarif",
+    desc: "Jeux, fidélité, commande en ligne et bipeur",
     popular: true,
     features: [
-      "Tout ce qui est dans Jeux",
-      "+ Carte de fidélité digitale",
-      "Commande en ligne + bipeur digital inclus",
-      "13 € d'économie / mois vs 3 formules",
-    ],
-  },
-  {
-    id: "fidelite",
-    name: "Fidélité",
-    price: "19",
-    desc: "Fidélisez vos habitués",
-    features: [
-      "Carte à tampons digitale",
-      "Anniversaires & parrainage",
-      "Option campagnes e-mail + notifs (+15 €)",
-      "Stats d'inscription",
-    ],
-  },
-  {
-    id: "comptoir",
-    name: "Comptoir",
-    price: "19",
-    desc: "Le bipeur digital, sans boîtier",
-    features: [
-      "Bipeur digital (file d'attente)",
-      "Client prévenu sur son téléphone",
+      "Tout ce qui est dans Essentiel",
       "Commande en ligne (click & collect) incluse",
-      "Idéal fast-food, boulangerie, café",
+      "Suivi au comptoir + bipeur digital inclus",
     ],
   },
 ];
@@ -145,7 +122,7 @@ const FAQ = [
   },
   {
     q: "Combien ça coûte ?",
-    a: "Quatre formules sans engagement : Jeux à 19 €/mois, Fidélité à 19 €/mois, Complet (les deux) à 44 €/mois, et Comptoir (le bipeur digital) à 19 €/mois. Vous démarrez avec 14 jours d'essai gratuit, sans carte bancaire, avec toutes les fonctionnalités.",
+    a: "Deux formules sans engagement : Essentiel (jeux + fidélité) à 19 €/mois et Complet (avec commande en ligne et bipeur) à 44 €/mois. Comptoir reste disponible séparément à 19 €/mois. Vous démarrez avec 14 jours d'essai gratuit, sans carte bancaire, avec toutes les fonctionnalités.",
   },
   {
     q: "Pour quels commerces ?",
@@ -219,7 +196,7 @@ const JSON_LD = {
         priceCurrency: "EUR",
         lowPrice: "19",
         highPrice: "44",
-        offerCount: "4",
+        offerCount: "2",
         description:
           "Abonnement mensuel sans engagement · essai gratuit 14 jours, sans carte bancaire",
       },
@@ -265,6 +242,7 @@ export default async function Home(
 
       <HeroEditorial />
 
+      <style>{`.vitrine .essential-plans { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); max-width: 760px; }`}</style>
       <section className="v-section story-section" aria-labelledby="story-title">
         <div className="story-heading">
           <span className="section-index">01 / Le principe</span>
@@ -441,10 +419,10 @@ export default async function Home(
         <p className="v-audience-note" style={{ marginTop: -6, marginBottom: 22 }}>
           Choisissez votre formule, sans engagement, résiliable à tout moment.
         </p>
-        <Reveal className="v-plans-row">
+        <Reveal className="v-plans-row essential-plans">
           {PLANS.map((p) => (
             <div className={`v-plan${p.popular ? " popular" : ""}`} key={p.id}>
-              {p.popular && <div className="v-plan-pop">Le plus populaire</div>}
+              {p.popular && <div className="v-plan-pop">Tout inclus</div>}
               <div className="v-plan-name">{p.name}</div>
               <div className="v-plan-price">
                 {p.price}&nbsp;€<span>/mois</span>
@@ -467,6 +445,10 @@ export default async function Home(
         </Reveal>
         <p className="v-audience-note" style={{ marginTop: 18 }}>
           <Gift className="ico" size={16} weight="bold" color="var(--gold)" /> 14 jours d'essai gratuit, sans carte bancaire, toutes fonctionnalités incluses.
+        </p>
+        <p className="v-lede">Besoin du bipeur seul ? Comptoir reste disponible à 19 €/mois,
+          ou en option suivi au comptoir à +12 €/mois sur Essentiel.
+          <a href="/login?signup=1"> Choisir Comptoir depuis votre espace</a>.
         </p>
       </section>
 

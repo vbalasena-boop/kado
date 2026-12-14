@@ -26,7 +26,7 @@ export type Business = {
   plan: string;
 };
 
-export type Plan = "roue" | "fidelite" | "complet" | "comptoir";
+export type Plan = "essentiel" | "roue" | "fidelite" | "complet" | "comptoir";
 
 export function hasModule(
   b: { plan: string; subscription_status: string },
@@ -35,7 +35,7 @@ export function hasModule(
   // Le plan « comptoir » (bipeur digital seul) ne donne accès à aucun jeu.
   if (b.plan === "comptoir") return false;
   if (b.subscription_status === "trial") return true;
-  if (b.plan === "complet") return true;
+  if (b.plan === "complet" || b.plan === "essentiel") return true;
   return b.plan === module;
 }
 

@@ -88,7 +88,7 @@ development_status:
   14-1-404-pages-inexistantes: done
   14-2-mises-a-jour-securite: done
   crons-vers-schedules: review
-  simplifier-formules-tarifs: ready-for-dev
+  simplifier-formules-tarifs: review
   audit-global-securite-rgpd-a11y: done
   12-1-migrations-base-vierge: done
   13-1-tarifs-lisibles: done
