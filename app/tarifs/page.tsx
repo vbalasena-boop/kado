@@ -49,8 +49,6 @@ const PLANS = [
       "Tout ce qui est dans Fidélité",
       "Commande en ligne (click & collect) incluse",
       "Suivi au comptoir + bipeur digital inclus",
-      "Le meilleur rapport qualité/prix",
-      "Jeux + Fidélité séparément chez d'autres éditeurs : 55 à 80 €/mois",
     ],
   },
   {
