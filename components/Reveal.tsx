@@ -1,18 +1,17 @@
 "use client";
 
-// Apparition au scroll (Framer Motion / `motion`) : fade + montée quand
-// l'élément entre RÉELLEMENT dans le viewport, une seule fois.
-//  - `prefers-reduced-motion` → rendu statique.
-//  - `data-reveal` : cible d'un <noscript> global (layout) qui force
-//    l'affichage SANS JS — sécurité anti-« contenu masqué » qui, elle,
-//    n'écrase PAS l'animation quand le JS tourne.
-import { motion, useReducedMotion } from "motion/react";
-import type { ReactNode } from "react";
+// Apparition au défilement : fondu + montée, une seule fois.
+// Le HTML serveur est visible. On ne masque qu'après montage, et seulement un
+// bloc encore sous l'écran : jamais de section vide sans JS, en mouvement
+// réduit, ou quand on défile vite devant un bloc très haut.
+import { useEffect, useRef, type ReactNode } from "react";
+
+const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 
 export default function Reveal({
   children,
   className,
-  y = 24,
+  y = 20,
   delay = 0,
 }: {
   children: ReactNode;
@@ -20,18 +19,37 @@ export default function Reveal({
   y?: number;
   delay?: number;
 }) {
-  const reduce = useReducedMotion();
-  if (reduce) return <div className={className}>{children}</div>;
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (el.getBoundingClientRect().top < window.innerHeight) return;
+
+    el.style.opacity = "0";
+    el.style.transform = `translateY(${y}px)`;
+    const show = () => {
+      el.style.transition = `opacity 700ms ${EASE} ${delay}s, transform 700ms ${EASE} ${delay}s`;
+      el.style.opacity = "";
+      el.style.transform = "";
+    };
+    const io = new IntersectionObserver(([entry]) => {
+      // Déjà dépassé (saut d'ancre, défilement rapide) : on montre aussi.
+      if (!entry.isIntersecting && entry.boundingClientRect.top > 0) return;
+      io.disconnect();
+      show();
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      el.style.opacity = "";
+      el.style.transform = "";
+    };
+  }, [y, delay]);
+
   return (
-    <motion.div
-      className={className}
-      data-reveal=""
-      initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2, margin: "0px 0px -10% 0px" }}
-      transition={{ duration: 0.55, ease: [0.2, 0.7, 0.2, 1], delay }}
-    >
+    <div ref={ref} className={className} data-reveal="">
       {children}
-    </motion.div>
+    </div>
   );
 }

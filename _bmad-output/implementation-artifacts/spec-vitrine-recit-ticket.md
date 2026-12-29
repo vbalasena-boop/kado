@@ -6,7 +6,7 @@ status: 'ready-for-dev'
 context: []
 ---
 
-**Agent :** codex
+**Agent :** claude
 **Niveau :** complexe
 **Priorité :** haute
 
@@ -37,10 +37,11 @@ La section 01 de l'accueil (`story-section`) est une grille de 3 textes. En fair
 
 ## Critères vérifiables
 
-- [ ] À 0/25/50/75/100 % de la section, une étape et un segment différents sont lisibles, bureau et mobile.
-- [ ] Mouvement réduit et sans JS : tout le contenu visible.
-- [ ] Tests, lint, types OK.
+- [x] À 0/25/50/75/100 % de la section, une étape et un segment différents sont lisibles, bureau et mobile.
+- [x] Mouvement réduit et sans JS : tout le contenu visible.
+- [x] Tests, lint, types OK.
 
 ## Reprise
 
-Fait : fiche. Reste : tout. Prochaine commande : lire engine.md puis coder.
+Fait (Claude, Codex à court de quota) : `components/ScrollStory.tsx`, `lib/scroll-story.ts`, tests et E2E ; épinglage en CSS (`scripting: enabled`), donc aucun saut après montage. ScrollFilm/ScrollWheel/ScrollProgress, inutilisés, laissés en place.
+Reste : validation du fondateur. Prochaine commande : `scripts/relais/e2e.sh e2e/recit-ticket.spec.js`.

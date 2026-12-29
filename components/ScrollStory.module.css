@@ -1,0 +1,207 @@
+/* Le ticket qui s'imprime. Par défaut : état final, sans épinglage.
+   La scène épinglée n'existe que dans la media query du bas. */
+.story {
+  position: relative;
+  width: 100%;
+  max-width: 1160px;
+  margin: 0 auto;
+  border-top: 1px dashed var(--rule);
+}
+.pin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 0.9fr);
+  gap: clamp(34px, 7vw, 100px);
+  align-items: center;
+  padding: clamp(58px, 8vw, 100px) 0;
+}
+.copy h2 { max-width: 520px; margin: 0 0 34px; text-align: left; }
+.copy h2 em { color: var(--pepper); font-family: var(--serif); font-weight: 500; }
+.track { display: flex; gap: 26px; }
+.rail { flex: 0 0 2px; background: var(--rule); }
+.rail span { display: block; height: 100%; background: var(--pepper); transform-origin: top; }
+.steps { display: grid; gap: 26px; max-width: 440px; margin: 0; padding: 0; list-style: none; }
+.steps h3 { margin: 0 0 6px; font-size: 21px; letter-spacing: -0.02em; }
+.steps p { margin: 0; font-size: 15px; line-height: 1.6; }
+
+.machine { position: relative; width: min(100%, 330px); margin: 0 auto; }
+.window { position: relative; padding: 0 14px; }
+.paper {
+  position: relative;
+  color: var(--plum);
+  background: var(--paper-light);
+  filter: drop-shadow(0 10px 18px rgba(53, 39, 68, 0.13));
+}
+/* Bord déchiré */
+.paper::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: 7px;
+  background: conic-gradient(from 135deg at 50% 0, var(--paper-light) 90deg, transparent 0) 0 0 / 14px 7px;
+}
+.segment {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 22px 20px 26px;
+  text-align: center;
+}
+.segment + .segment { border-top: 1px dashed #cdbda6; }
+.shop { font-family: var(--serif); font-size: 25px; font-weight: 600; line-height: 1.1; }
+.meta { color: var(--ink-soft); font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; }
+.qr { position: relative; width: 126px; height: 126px; margin: 4px 0; }
+.qr svg { display: block; width: 100%; height: 100%; fill: var(--plum); }
+.scan {
+  position: absolute;
+  top: 0;
+  right: -14px;
+  left: -14px;
+  height: 8px;
+  border-top: 2px solid var(--pepper);
+  background: linear-gradient(rgba(217, 79, 53, 0.22), transparent);
+  opacity: 0;
+}
+
+.wheelBox { position: relative; width: 178px; height: 178px; margin: 8px 0 4px; }
+.wheel {
+  position: absolute;
+  inset: 0;
+  border: 6px solid var(--paper-light);
+  border-radius: 50%;
+  background: conic-gradient(from -30deg, #dc563d 0 60deg, #5d795f 60deg 120deg, #e9b849 120deg 180deg, #82709a 180deg 240deg, #d98768 240deg 300deg, #3b3543 300deg 360deg);
+  box-shadow: 0 0 0 1px #cbb99f;
+  will-change: transform;
+}
+.wheel span {
+  position: absolute;
+  top: calc(50% - 14px);
+  left: calc(50% - 14px);
+  width: 28px;
+  font-size: 21px;
+  line-height: 28px;
+}
+.pointer {
+  position: absolute;
+  z-index: 1;
+  top: -9px;
+  left: calc(50% - 9px);
+  border: 9px solid transparent;
+  border-top: 17px solid var(--plum);
+  border-bottom: 0;
+}
+.hub {
+  position: absolute;
+  inset: calc(50% - 21px);
+  display: grid;
+  place-items: center;
+  border: 4px solid var(--paper-light);
+  border-radius: 50%;
+  color: var(--paper-light);
+  background: var(--plum);
+  font-family: var(--font-head);
+  font-weight: 800;
+}
+
+.prize { font-family: var(--serif); font-size: 30px; font-weight: 600; line-height: 1.1; }
+.code {
+  padding: 7px 14px;
+  border: 1px dashed var(--plum);
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+.stamp {
+  margin-top: 6px;
+  padding: 5px 13px;
+  border: 3px solid var(--pepper);
+  border-radius: 4px;
+  color: var(--pepper-text);
+  font-family: var(--font-head);
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  transform: rotate(-9deg);
+}
+.card { display: grid; grid-template-columns: repeat(5, 36px); gap: 9px; margin: 4px 0; }
+.card > span {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px dashed #b3a391;
+  border-radius: 50%;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+.card > span[data-on],
+.card i {
+  border: 0;
+  background: var(--pepper);
+  font-size: 17px;
+}
+.card i { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 50%; font-style: normal; }
+.bye { font-family: var(--serif); font-size: 21px; }
+.slot {
+  position: relative;
+  z-index: 1;
+  height: 46px;
+  margin-top: -7px;
+  border-radius: 8px;
+  background: linear-gradient(#1f1728 0 9px, var(--plum) 9px);
+  box-shadow: 0 16px 28px rgba(53, 39, 68, 0.2);
+}
+.slot::after {
+  content: "";
+  position: absolute;
+  right: 18px;
+  bottom: 14px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sun);
+}
+
+@media (max-width: 760px) {
+  .pin { grid-template-columns: minmax(0, 1fr); gap: 34px; }
+  .copy h2 { margin-bottom: 22px; }
+}
+
+/* Scène épinglée. Identique à LIVE dans ScrollStory.tsx. */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) and (min-height: 560px) {
+  .story { height: 340vh; height: 340svh; }
+  .pin {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    padding: 0;
+    overflow: hidden;
+  }
+  .steps h3, .steps p { transition: color 250ms cubic-bezier(0.2, 0.7, 0.1, 1); }
+  .steps li:not([data-active]) h3 { color: var(--ink-soft); }
+  .machine { align-self: stretch; display: flex; flex-direction: column; padding-bottom: clamp(24px, 7vh, 64px); }
+  /* Marges négatives : l'ombre du papier n'est pas coupée sur les côtés. */
+  .window { flex: 1; min-height: 0; margin: 0 -40px; overflow: hidden; }
+  /* Le papier attend sous la fente ; le script le fait monter. */
+  .paper { position: absolute; top: 100%; right: 54px; left: 54px; transform: translate3d(0, -100%, 0); will-change: transform; }
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) and (min-height: 560px) and (max-width: 760px) {
+  .story { height: 300vh; height: 300svh; }
+  .pin { grid-template-rows: auto minmax(0, 1fr); gap: 14px; padding-top: 24px; }
+  .copy h2 { margin-bottom: 14px; }
+  .copy h2 em { white-space: nowrap; }
+  .track { gap: 16px; }
+  .steps { gap: 0; }
+  .steps li { grid-area: 1 / 1; opacity: 0; }
+  /* Seule l’étape qui arrive est animée : jamais deux textes superposés. */
+  .steps li[data-active] { opacity: 1; transition: opacity 250ms cubic-bezier(0.2, 0.7, 0.1, 1); }
+  .machine { width: min(100%, 310px); padding-bottom: 20px; }
+  .window { -webkit-mask-image: linear-gradient(transparent, #000 44px); mask-image: linear-gradient(transparent, #000 44px); }
+}
