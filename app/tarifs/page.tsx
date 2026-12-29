@@ -209,7 +209,7 @@ export default function Tarifs() {
               <b>À distance : 79 €</b>
               <small>
                 Configuration complète de votre espace + affiche PDF à imprimer.
-                Prêt sous 24 h ouvrées.
+                Prêt sous 72 h ouvrées après prise de contact.
               </small>
             </div>
             <div className="v-setup-opt">
