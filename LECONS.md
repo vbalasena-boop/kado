@@ -46,3 +46,8 @@ Format : `date — sujet — ce qui a marché / piège / décision` (3 lignes ma
 - Piège : Stripe a retiré `coupon` au profit de `discounts` ; un `as any` cachait l'erreur et le mois de parrainage n'était jamais appliqué. Pas de `as any` sur un appel Stripe.
 - Piège : Supabase coupe toute lecture à 1 000 lignes, même avec `.limit(5000)` ; utiliser `fetchAllRows` (`lib/db-pages.ts`).
 - Décision : la formule n'est écrite qu'au paiement (webhook), et l'identifiant d'abonnement est effacé à la résiliation pour permettre de se réabonner.
+
+## 2026-12-29 liste des prospects
+- Piège : corriger un compteur ne corrige pas la liste à côté ; vérifier les deux dans le navigateur (compteur 1 537, liste 500).
+- Piège : `.in("…", ids)` avec plus de mille identifiants rend l'adresse de la requête trop longue ; lire la table par pages.
+- Marche : lancer vitest sans les variables du serveur local, sinon les liens des e-mails de prospection changent.
