@@ -60,10 +60,11 @@ export default function CGV() {
       </p>
       <p>
         Un module de <b>commande en ligne («&nbsp;Click &amp; collect&nbsp;»)</b>,
-        inclus dans les formules Complet et Comptoir, peut être activé
-        gratuitement par le vendeur, en phase de lancement, sur demande du
-        client pour les autres formules. Les clients du commerce commandent en
-        ligne et <b>paient sur place au retrait</b> ou, si le commerçant a
+        est inclus dans les formules Complet et Comptoir et accessible pendant
+        l'essai gratuit. Il n'est pas inclus dans la formule Essentiel. Pour les
+        clients déjà abonnés aux anciennes formules Jeux et Fidélité, il peut
+        toujours être activé gratuitement par le vendeur, sur demande. Les
+        clients du commerce commandent en ligne et <b>paient sur place au retrait</b> ou, si le commerçant a
         activé cette possibilité, <b>en ligne par carte</b>. Dans ce second cas,
         le paiement est encaissé directement sur le compte Stripe du commerçant,
         aux conditions de Stripe. Kado n'encaisse aucun paiement des clients
