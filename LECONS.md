@@ -11,3 +11,8 @@ Format : `date — sujet — ce qui a marché / piège / décision` (3 lignes ma
 - Piège : « revoke from public » ne retire pas EXECUTE à anon/authenticated sur Supabase ; les nommer.
 - Piège : chercher l’existant (grep) avant toute fiche : le « Bipeur digital » existait déjà.
 - Marche : tester la RLS sur un Postgres Docker jetable avec rôles et privilèges par défaut simulés.
+
+## 2026-12-29 vitrine (ticket défilant, lisibilité)
+- Marche : épingler en CSS sous `@media (scripting: enabled)` + mouvement normal ; le HTML serveur reste l'état final, sans saut.
+- Piège : un ancêtre `overflow: hidden` casse `position: sticky` (`clip` non) ; un seuil d'apparition à 20 % laisse vides les blocs plus hauts que l'écran.
+- Décision : `--pepper` pour aplats et grands titres, `--pepper-text` pour textes et boutons (test de contraste automatique).

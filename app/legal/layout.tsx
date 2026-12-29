@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/Logo";
 
 export const metadata = {
   title: "Kado — Informations légales",
@@ -13,7 +14,7 @@ export default function LegalLayout({
     <div className="legal">
       <header className="legal-top">
         <Link href="/" className="legal-brand">
-          🎡 Kado
+          <Logo size={32} />
         </Link>
         <nav className="legal-nav">
           <Link href="/legal/mentions">Mentions légales</Link>

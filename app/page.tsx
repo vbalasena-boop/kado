@@ -15,6 +15,7 @@ import Reveal from "@/components/Reveal";
 import HeroEditorial from "@/components/HeroEditorial";
 import HomeGames from "@/components/HomeGamesLoader";
 import HomeLoyalty from "@/components/HomeLoyalty";
+import ScrollStory from "@/components/ScrollStory";
 import SupportButton from "@/components/SupportButton";
 
 /* --- Icônes atouts (stroke, couleur héritée) --- */
@@ -54,12 +55,6 @@ function Ico({ name }: { name: string }) {
       return null;
   }
 }
-
-const STEPS = [
-  { n: "1", t: "Vos clients scannent", d: "Un QR code sur la table, le ticket ou un sticker. Aucune application à installer." },
-  { n: "2", t: "Ils découvrent votre jeu", d: "Un tour de roue, une carte de fidélité à retrouver au prochain passage. L’avis Google reste une option libre et facultative." },
-  { n: "3", t: "Ils gagnent, vous fidélisez", d: "Un cadeau à récupérer en boutique et une bonne raison de revenir." },
-];
 
 const AUDIENCE = [
   "Restaurants", "Bars & cafés", "Salons de coiffure", "Instituts de beauté",
@@ -243,25 +238,7 @@ export default async function Home(
       <HeroEditorial />
 
       <style>{`.vitrine .essential-plans { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); max-width: 760px; }`}</style>
-      <section className="v-section story-section" aria-labelledby="story-title">
-        <div className="story-heading">
-          <span className="section-index">01 / Le principe</span>
-          <h2 id="story-title">Tout part d’un <em>petit moment.</em></h2>
-          <p>Pas d’application, pas de mode d’emploi. Vos clients connaissent déjà la suite.</p>
-        </div>
-        <div className="v-steps">
-          {STEPS.map((s) => (
-            <article className="v-step" key={s.n}>
-              <span className="v-step-n">0{s.n}</span>
-              <h3>{s.t}</h3>
-              <p>{s.d}</p>
-            </article>
-          ))}
-        </div>
-        <div className="story-ribbon" aria-label="Simple pour vos clients">
-          <span>Un scan</span><b>→</b><span>Un jeu</span><b>→</b><span>Un sourire</span>
-        </div>
-      </section>
+      <ScrollStory />
 
       <section className="v-section v-preview">
         <div className="pv-copy">
@@ -446,7 +423,7 @@ export default async function Home(
         <p className="v-audience-note" style={{ marginTop: 18 }}>
           <Gift className="ico" size={16} weight="bold" color="var(--gold)" /> 14 jours d'essai gratuit, sans carte bancaire, toutes fonctionnalités incluses.
         </p>
-        <p className="v-lede">Besoin du bipeur seul ? Comptoir reste disponible à 19 €/mois,
+        <p className="v-audience-note">Besoin du bipeur seul ? Comptoir reste disponible à 19 €/mois,
           ou en option suivi au comptoir à +12 €/mois sur Essentiel.
           <a href="/login?signup=1"> Choisir Comptoir depuis votre espace</a>.
         </p>

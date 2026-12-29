@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Gift, Play } from "@phosphor-icons/react/dist/ssr";
+import { Logo } from "@/components/Logo";
 import { createClient } from "@/lib/supabase/client";
 
 function LoginInner() {
@@ -80,13 +80,9 @@ function LoginInner() {
   return (
     <main id="main-content" tabIndex={-1} className="auth-page">
       <div className="auth-card">
-        <div className="auth-logo">
-          {isSignup ? (
-            <Gift size={44} weight="fill" color="var(--gold)" />
-          ) : (
-            <Play size={44} weight="fill" color="var(--gold)" />
-          )}
-        </div>
+        <a href="/" className="auth-logo" aria-label="Retour à l'accueil Kado">
+          <Logo size={44} />
+        </a>
         <h1 style={{ textAlign: "center" }}>
           {isSignup ? "Créer mon compte" : "Espace commerçant"}
         </h1>
@@ -117,13 +113,15 @@ function LoginInner() {
             </p>
             <input
               type="email"
+              aria-label="Votre adresse e-mail"
+              autoComplete="email"
               required
               placeholder="vous@commerce.fr"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="auth-input"
             />
-            {error && <p className="err">{error}</p>}
+            {error && <p className="err" role="alert">{error}</p>}
             <button className="btn" disabled={loading}>
               {loading
                 ? "Envoi…"
@@ -156,6 +154,7 @@ function LoginInner() {
             <input
               type="text"
               inputMode="numeric"
+              aria-label="Code à 8 chiffres"
               autoComplete="one-time-code"
               required
               placeholder="12345678"
@@ -164,7 +163,7 @@ function LoginInner() {
               className="auth-input"
               style={{ letterSpacing: "0.3em", textAlign: "center", fontSize: "22px" }}
             />
-            {error && <p className="err">{error}</p>}
+            {error && <p className="err" role="alert">{error}</p>}
             <button className="btn" disabled={loading}>
               {loading ? "Vérification…" : isSignup ? "Créer mon compte" : "Se connecter"}
             </button>

@@ -8407,7 +8407,7 @@ body:has(.vitrine) {
   align-self: auto;
   margin: 0;
   padding: 0 clamp(20px, 5vw, 76px);
-  overflow: hidden;
+  overflow: clip; /* `hidden` casserait le ticket épinglé (position: sticky) */
   color: var(--ink);
   background:
     radial-gradient(circle at 1px 1px, rgba(68, 49, 54, 0.035) 1px, transparent 1.4px) 0 0 / 18px 18px,
@@ -10084,3 +10084,134 @@ body:has(.vitrine) {
 .vitrine .tarif-hero-cta small,
 .vitrine .tarif-cta-note { color: var(--ink-soft); opacity: 1; }
 .vitrine .v-badge { color: var(--ink-soft); }
+
+/* ============================================================
+   Vitrine : lisibilité et alignements (audit du 29/12)
+   `--pepper` et `--sun` sont des couleurs d'aplat ; pour du texte
+   courant sur papier, utiliser `--pepper-text` (≥ 4,5:1).
+   ============================================================ */
+.vitrine { --pepper-text: #b83c24; }
+.vitrine .section-index,
+.vitrine .hero-edition,
+.vitrine .hero-caption-overline,
+.vitrine .v-concours-badge,
+.vitrine .lc-mock-badge,
+.vitrine .blog-back,
+.vitrine .blog-card-cat,
+.vitrine .v-setup-opt b,
+.vitrine .v-setup-hl-badge,
+.vitrine .v-multi-badge { color: var(--pepper-text); }
+.vitrine .v-final .section-index { color: var(--sun); }
+.vitrine .v-hero h1 .v-hl,
+.vitrine .v-hero h1 span { color: var(--pepper); }
+.vitrine .v-btn.primary,
+.vitrine .pv-screen .hw-btn,
+.vitrine .pv-screen .hg-tab.on { background: var(--pepper-text); }
+.vitrine .v-btn.primary:hover { background: var(--plum); }
+.vitrine .v-final .v-btn.primary { background: var(--sun); }
+.vitrine .hero-footnote,
+.vitrine .lc-mock-title,
+.vitrine .pv-screen .hg-tab { color: var(--ink-soft); }
+.vitrine .kado-logo { color: var(--plum); }
+.vitrine :where(p, li) :where(a:not([class])) { color: var(--pepper-text); text-underline-offset: 3px; }
+
+/* Accueil : index, titre et contenu partent du même bord. */
+.vitrine .v-section > .section-index ~ h2,
+.vitrine .v-section > .section-index ~ p,
+.vitrine .v-concours,
+.vitrine .v-concours-item { text-align: left; }
+.vitrine .v-section > .section-index ~ p,
+.vitrine .v-section > .section-index ~ div,
+.vitrine .v-concours-lede { margin-inline: 0; }
+.vitrine .v-section > .section-index ~ p { max-width: 640px; }
+.vitrine .v-section > .section-index ~ .essential-plans { max-width: 860px; }
+
+.vitrine .v-benefits:has(> :nth-child(3):last-child) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.vitrine .v-benefits > .v-benefit:first-child { grid-column: auto; }
+
+/* Blog : cartes en papier, plus de texte foncé sur fond foncé. */
+.vitrine .blog-card,
+.vitrine .blog-inline-cta {
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  color: var(--ink);
+  background: var(--paper-light);
+  box-shadow: 3px 4px 0 var(--paper-deep);
+}
+.vitrine .blog-card:hover { border-color: var(--pepper); }
+.vitrine .blog-card-cat { background: #f7e4d7; }
+.vitrine .blog-card h2,
+.vitrine .blog-card h3 { margin: 4px 0 0; font-size: 20px; letter-spacing: -0.02em; line-height: 1.25; }
+.vitrine .blog-body h2 { margin: 36px 0 12px; font-size: 26px; letter-spacing: -0.02em; line-height: 1.25; }
+.vitrine .blog-more h2 { font-size: 26px; }
+.vitrine .blog-cta { border: 0; border-radius: 5px; background: var(--plum); box-shadow: 7px 8px 0 var(--sun); }
+.vitrine .blog-cta h2 { color: var(--paper-light); font-size: clamp(24px, 4vw, 32px); }
+.vitrine .blog-cta p { color: #e4dbe9; }
+.vitrine .blog-cta .v-btn.primary { color: var(--plum); background: var(--sun); box-shadow: 3px 3px 0 var(--pepper); }
+
+/* Rouge sur violet, à moitié sous la carte : illisible à toutes les tailles. */
+.vitrine .hero-note-left { display: none; }
+
+/* Le pointeur est dans la roue : il tournait avec elle au survol. */
+.vitrine .hero-wheel:hover { animation: none; }
+.vitrine .v-footer a { display: inline-flex; align-items: center; min-height: 24px; }
+@media (max-width: 800px) {
+  .vitrine .hero-ticket { bottom: -3%; }
+}
+.vitrine .v-section > .v-concours { max-width: none; }
+.vitrine .v-plan.popular,
+.vitrine .v-plan.popular:hover { transform: none; }
+.vitrine .v-setup,
+.vitrine .v-multi { border: 1px solid var(--rule); border-radius: 5px; background: var(--paper-light); box-shadow: 6px 7px 0 var(--paper-deep); }
+.vitrine .v-setup-hl,
+.vitrine .v-setup-opt,
+.vitrine .v-multi-opt { border-radius: 5px; }
+.vitrine .v-setup h2,
+.vitrine .v-multi h2 { text-wrap: balance; }
+.vitrine .v-footer { align-items: center; }
+.vitrine .v-plan .v-btn { display: flex !important; } /* un `display: block` en ligne décentrait le texte */
+.vitrine .essential-plans > .v-plan { max-width: none; }
+.dash .vendeur-brand { font-size: 14px; }
+
+/* 404 */
+.lost-body { width: 100%; max-width: 1160px; margin: 0 auto; padding: clamp(70px, 14vh, 150px) 0; }
+.vitrine .lost-body h1 { color: var(--plum); font-size: clamp(44px, 7vw, 84px); letter-spacing: -0.06em; line-height: 1; }
+.vitrine .lost-body p { max-width: 440px; margin: 22px 0 28px; font-size: 17px; line-height: 1.6; }
+
+/* Bouton « Une question ? » : encre pleine, plus de dégradé. */
+.support-fab.sunset { color: #fffaf0; background: #352744; box-shadow: 3px 3px 0 #f0c24d; }
+
+/* Espace commerçant, connexion, promoteur : même papier que la vitrine. */
+.dash, .auth-page { --pepper-text: #b83c24; }
+.dash { width: calc(100% + 32px); } /* compense les marges négatives : bande sombre à droite */
+.dash .btn:not(.ghost), .auth-page .btn:not(.ghost) { background: var(--pepper-text); }
+.dash .btn:not(.ghost):hover, .auth-page .btn:not(.ghost):hover { background: var(--plum); }
+.auth-page .auth-card a { color: var(--pepper-text); }
+.auth-page .auth-logo { display: flex; justify-content: center; margin-bottom: 18px; text-decoration: none; }
+.auth-page .kado-logo,
+.auth-page .kado-logo-text,
+.legal .kado-logo-text,
+.dash .kado-logo-text { color: var(--plum); }
+.auth-page .auth-card h1,
+.dash .dash-h1,
+.legal .legal-doc h1 { font-weight: 700; }
+.auth-page .auth-signup-perks span { color: #39704b; }
+.vendeur-brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; }
+.vendeur-brand span:last-child { font-weight: 600; }
+.vendeur-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0 18px; }
+
+.legal {
+  --plum: #352744;
+  --surface: #fffaf0;
+  --surface-glass: #f0e4d1;
+  --cream: #2e2833;
+  --cream-dim: #5f565a;
+  --stroke: #d9cdbb;
+  --gold: #b83c24;
+  background: #f6f0e4;
+}
+.legal .legal-top { padding: 14px clamp(20px, 5vw, 76px); border-bottom: 1px dashed var(--stroke); box-shadow: none; }
+.legal .legal-doc { border-radius: 5px; box-shadow: 3px 4px 0 #e9ddc9; }
+.legal .legal-doc h1 { letter-spacing: -0.04em; }
+.legal .legal-doc code { background: #f0e4d1; }
+.legal .legal-note { background: #f7e4d7; }

@@ -174,7 +174,7 @@ export default function Tarifs() {
         <p className="v-plan-note" style={{ textAlign: "center", marginTop: 56 }}>
           14 jours d'essai gratuit, sans carte bancaire, toutes fonctionnalités incluses
         </p>
-        <p className="v-lede">Besoin du bipeur seul ? Comptoir reste disponible à 19 €/mois,
+        <p className="v-plan-note" style={{ textAlign: "center" }}>Besoin du bipeur seul ? Comptoir reste disponible à 19 €/mois,
           ou en option suivi au comptoir à +12 €/mois sur Essentiel.
           <a href="/login?signup=1"> Choisir Comptoir depuis votre espace</a>.
         </p>
@@ -182,7 +182,7 @@ export default function Tarifs() {
 
       <section className="v-section">
         <div className="v-setup">
-          <h2><Wrench className="ico" size={22} weight="bold" /> Pas le temps de configurer ? On s'occupe de tout.</h2>
+          <h2><Wrench className="ico" size={22} weight="bold" /> Pas le temps de configurer&nbsp;? On s'occupe de tout.</h2>
           <p>
             Avec l'option <b>Installation clé en main</b>, on paramètre votre
             espace de A à Z : roue à vos couleurs, cadeaux adaptés à votre
@@ -229,7 +229,7 @@ export default function Tarifs() {
       <section className="v-section">
         <div className="v-multi">
           <span className="v-multi-badge"><Storefront className="ico" size={15} weight="bold" /> Chaînes &amp; franchises</span>
-          <h2>Plusieurs boutiques ? Un seul compte, un tarif dégressif.</h2>
+          <h2>Plusieurs boutiques&nbsp;? Un seul compte, un tarif dégressif.</h2>
           <p className="v-multi-lede">
             Gérez tous vos établissements depuis le même espace : basculez de
             l'un à l'autre en un clic, chacun avec son jeu, sa fidélité, ses
