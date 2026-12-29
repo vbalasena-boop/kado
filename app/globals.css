@@ -2693,8 +2693,8 @@ canvas#confetti {
   letter-spacing: 0.26em;
   font-size: 10.5px;
   font-weight: 600;
-  color: #9a6b12;
-  opacity: 0.85;
+  color: #7d5510;
+  opacity: 1;
   margin-bottom: 7px;
 }
 .pp-title {
@@ -10216,3 +10216,56 @@ body:has(.vitrine) {
 .legal .legal-doc code { background: #f0e4d1; }
 .legal .legal-note { background: #f7e4d7; }
 .legal .legal-doc p + p { margin-top: 12px; }
+
+/* Espace commerçant : textes restés clairs de l'ancien thème sombre, illisibles sur le papier crème. */
+.dash .hero-recap,
+.dash .hero-recap h2 { color: var(--plum); }
+.dash .hero-recap-item { border: 1px solid var(--rule); border-radius: 8px; background: rgba(240, 194, 77, 0.16); }
+.dash .hero-recap-item b { color: var(--plum); }
+.dash .hero-recap-item span { color: #5f565a; opacity: 1; }
+.dash .share-where,
+.dash .mode-split,
+.dash .top-qty,
+.dash .funnel-pct,
+.dash .seg-d,
+.dash .feedback-meta,
+.dash .pay-opt-desc,
+.dash .hours-closed-label,
+.dash .logo-preview span,
+.dash .bg-preview span { color: #5f565a; }
+.dash .share-where span,
+.dash .share-where b,
+.dash .mode-split b,
+.dash .pay-opt-title { color: var(--plum); }
+.dash .pay-opt { border-color: var(--rule); background: #fffaf0; }
+.dash .pay-opt:hover:not(:disabled) { border-color: var(--plum); }
+.dash .pay-opt.sel { border-color: #c99a41; background: #fbf0d5; }
+.dash .pay-opt-note,
+.dash .seg-active .seg-n,
+.dash .seg-dormant .seg-n,
+.dash .top-rank { color: #855000; }
+.dash .opt-badge,
+.dash .pay-opt-tag,
+.dash .pill.active { color: #2a5f3c; }
+.dash .hours-row.is-closed,
+.dash .order-card.muted-card { opacity: 1; }
+.dash .setup-progress,
+.dash .setup-cta,
+.dash .admin-slug,
+.dash .ref-link-box code,
+.dash .plan-current,
+.dash .setup-addon-tag,
+.dash .sg-eyebrow,
+.dash .val-tab.on { color: #ad3620; }
+.dash .setup-steps li.done .setup-cta { color: #5f565a; }
+.dash .order-age.age-late { color: #a02c1a; }
+.dash .plan-badge { background: #2a6b41; }
+.dash .support-fab { color: #fffaf0; background: #352744; box-shadow: 3px 3px 0 #f0c24d; }
+/* Affichette « Suivez votre commande » : fenêtre sombre à l'écran (l'impression garde l'encre noire). */
+@media screen {
+  .dash .pos-modal .counter-print > h2 { color: #fffaf0; }
+}
+.dash .dash-nav a[aria-current="page"] svg { color: #f0c24d; }
+.dash .order-mode.onsite { color: #2a5f3c; }
+/* `display: flex` annulait l’attribut hidden : caméra noire affichée hors scan. */
+.scan-box[hidden] { display: none; }

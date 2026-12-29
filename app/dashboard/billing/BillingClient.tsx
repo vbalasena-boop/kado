@@ -296,7 +296,7 @@ export default function BillingClient({
             <>
               {" "}
               · prochaine échéance :{" "}
-              {new Date(endsAt).toLocaleDateString("fr-FR")}
+              {new Date(endsAt).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}
             </>
           )}
         </p>

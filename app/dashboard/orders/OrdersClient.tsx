@@ -180,8 +180,13 @@ function euros(cents: number) {
   });
 }
 
-function fmtTime(s: string) {
+/**
+ * `premierRendu` : heure de Paris, identique sur le serveur (UTC) et dans le
+ * navigateur (sinon erreur d'hydratation) ; ensuite, l'heure locale de l'appareil.
+ */
+function fmtTime(s: string, premierRendu: boolean) {
   return new Date(s).toLocaleString("fr-FR", {
+    ...(premierRendu ? { timeZone: "Europe/Paris" } : {}),
     day: "2-digit",
     month: "short",
     hour: "2-digit",
@@ -320,8 +325,9 @@ export default function OrdersClient({
       setNumberBusy(false);
     }
   }
+  // Origine réelle lue après le montage : même texte au premier rendu que le serveur.
   const kadoLink =
-    typeof window !== "undefined"
+    nowMs !== null
       ? `${window.location.origin}/${slug}/commander`
       : `https://kado-app.fr/${slug}/commander`;
   // Domaine personnalisé enregistré → c'est LUI le lien à partager.
@@ -1063,7 +1069,7 @@ export default function OrdersClient({
               📞 {o.customer_phone}
             </a>
           )}
-          <span className="order-time">{fmtTime(o.created_at)}</span>
+          <span className="order-time">{fmtTime(o.created_at, nowMs === null)}</span>
           {age && (
             <span className={`order-age age-${age.level}`}>
               ⏱ {o.status === "ready" ? "prête depuis " : ""}
@@ -1488,7 +1494,7 @@ export default function OrdersClient({
                     <span>{euros(o.total_cents)} €</span>
                     <span className="order-time">
                       {o.status === "cancelled" ? "✖ annulée" : "✔ retirée"} ·{" "}
-                      {fmtTime(o.created_at)}
+                      {fmtTime(o.created_at, nowMs === null)}
                     </span>
                     {o.paid && o.refunded && (
                       <span className="order-refunded">↩️ Remboursée</span>

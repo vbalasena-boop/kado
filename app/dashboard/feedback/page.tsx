@@ -51,7 +51,11 @@ export default async function FeedbackPage() {
           {rows.map((f) => (
             <div className="dash-card feedback-item" key={f.id}>
               <div className="feedback-meta">
-                {new Date(f.created_at).toLocaleString("fr-FR")}
+                {new Date(f.created_at).toLocaleString("fr-FR", {
+                  timeZone: "Europe/Paris",
+                  dateStyle: "short",
+                  timeStyle: "short",
+                })}
                 {f.email && (
                   <>
                     {" · "}
