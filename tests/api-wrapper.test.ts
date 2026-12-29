@@ -218,6 +218,20 @@ describe("merchantRoute", () => {
     });
     expect((await h(req())).status).toBe(200);
   });
+
+  it("requireClickCollect : Essentiel payant → 403 même avec l'option activée", async () => {
+    mocks.getMyBusiness.mockResolvedValue({
+      user: { id: "u" },
+      business: { ...activeBiz, plan: "essentiel", subscription_status: "active" },
+    });
+    const h = merchantRoute({
+      requireClickCollect: true,
+      handler: () => Response.json({ ok: true }),
+    });
+    expect((await h(req())).status).toBe(403);
+    // Aucune lecture : une panne de base ne peut pas ouvrir l'accès.
+    expect(mocks.getAdminClient).not.toHaveBeenCalled();
+  });
 });
 
 describe("adminRoute", () => {

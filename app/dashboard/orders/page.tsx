@@ -1,4 +1,4 @@
-import { getMyBusiness } from "@/lib/auth";
+import { getMyBusiness, hasClickCollect } from "@/lib/auth";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { selectTolerant } from "@/lib/db-errors";
 import OrdersClient, {
@@ -73,17 +73,33 @@ export default async function OrdersPage() {
     smsOnReady = false; // colonne absente : option non disponible
   }
 
-  // Essai gratuit : toutes les options sont ouvertes, commande incluse.
-  if (business.subscription_status === "trial") enabled = true;
-  // Plans « Comptoir » et « Complet » : commandes + suivi au comptoir inclus.
+  // Essai, formule ou option : règle UNIQUE (lib/auth).
+  enabled = hasClickCollect({ ...business, click_collect: enabled });
+  // Plans « Comptoir » et « Complet » : suivi au comptoir inclus.
   if (
     (business as any).plan === "comptoir" ||
     (business as any).plan === "complet"
   ) {
-    enabled = true;
     tracking = true;
   }
   if (business.subscription_status === "trial") tracking = true;
+
+  if (!enabled && business.plan === "essentiel") {
+    return (
+      <>
+        <h1 className="dash-h1">Commandes</h1>
+        <div className="dash-card camp-locked">
+          <div className="camp-locked-emoji">🛒</div>
+          <h2>Click &amp; collect — inclus dans la formule Complet</h2>
+          <p className="muted">
+            Vos clients commandent en ligne et paient sur place au retrait. La
+            formule Essentiel ne comprend pas la commande en ligne.
+          </p>
+          <a className="btn" href="/dashboard/billing">Voir la formule Complet</a>
+        </div>
+      </>
+    );
+  }
 
   if (!enabled) {
     return (

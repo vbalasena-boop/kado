@@ -16,7 +16,8 @@ describe("Essentiel et anciens droits", () => {
   it("conserve les options explicites et l'essai", () => {
     const b = { plan: "essentiel", subscription_status: "active" };
     expect(hasComptoir({ ...b, order_tracking: true })).toBe(true);
-    expect(hasClickCollect({ ...b, click_collect: true })).toBe(true);
+    // Jamais hors essai, même si l'option est restée activée.
+    expect(hasClickCollect({ ...b, click_collect: true })).toBe(false);
     expect(hasComptoir({ ...b, subscription_status: "trial" })).toBe(true);
     expect(hasClickCollect({ ...b, subscription_status: "trial" })).toBe(true);
   });

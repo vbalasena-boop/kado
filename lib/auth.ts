@@ -61,8 +61,9 @@ export function hasComptoir(b: {
  * Le commerce a-t-il le Click & Collect (menu + commandes) ?
  * Miroir EXACT de la règle d'affichage du menu « Commandes » (dashboard/layout) :
  * inclus pendant l'essai et dans les formules « Comptoir »/« Complet », sinon
- * activable en option (drapeau businesses.click_collect). `click_collect` peut
- * être absent (colonne récente) : traité comme `false`.
+ * activable en option (drapeau businesses.click_collect) — SAUF « Essentiel »,
+ * qui ne le comprend jamais hors essai (CGV), même si le drapeau est resté à
+ * `true`. `click_collect` peut être absent (colonne récente) : traité comme `false`.
  */
 export function hasClickCollect(b: {
   plan: string;
@@ -71,6 +72,7 @@ export function hasClickCollect(b: {
 }): boolean {
   if (b.subscription_status === "trial") return true;
   if (b.plan === "comptoir" || b.plan === "complet") return true;
+  if (b.plan === "essentiel") return false;
   return !!b.click_collect;
 }
 
