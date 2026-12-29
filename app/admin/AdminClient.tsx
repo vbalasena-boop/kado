@@ -909,7 +909,9 @@ export default function AdminClient({
                               <small className="admin-plan">
                                 {PLAN_LABEL[b.plan] ?? b.plan}
                                 {b.campaigns_addon ? " · 💌 campagnes" : ""}
-                                {b.click_collect ? " · 🛒 commandes" : ""}
+                                {b.click_collect && b.plan !== "essentiel"
+                                  ? " · 🛒 commandes"
+                                  : ""}
                               </small>
                             </>
                           )}
@@ -1026,7 +1028,14 @@ export default function AdminClient({
                             </button>
                             <button
                               className="btn-mini soft"
-                              disabled={busy}
+                              disabled={
+                                busy || (b.plan === "essentiel" && !b.click_collect)
+                              }
+                              title={
+                                b.plan === "essentiel"
+                                  ? "Non compris dans la formule Essentiel"
+                                  : undefined
+                              }
                               onClick={() =>
                                 toggleClickCollect(
                                   b.id,
@@ -1036,7 +1045,11 @@ export default function AdminClient({
                               }
                             >
                               🛒 Click &amp; collect{" "}
-                              {b.click_collect ? "on" : "off"}
+                              {b.plan === "essentiel"
+                                ? "non compris"
+                                : b.click_collect
+                                ? "on"
+                                : "off"}
                             </button>
                             <button
                               className="btn-mini soft"

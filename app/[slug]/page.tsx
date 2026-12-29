@@ -146,7 +146,9 @@ export default async function Page(
   }
 
   // Click & collect : issu de la lecture mise en cache ci-dessus.
-  let orderEnabled = !!biz.click_collect;
+  // L'option ne compte que si la formule y a droit (pas « Essentiel » payant).
+  let orderEnabled =
+    !!biz.click_collect && hasClickCollect({ ...bizForPlan, click_collect: true });
   // Commande incluse par la formule (essai, « Comptoir », « Complet ») : le
   // bouton public n'apparaît que si le commerçant a déjà mis des produits au
   // catalogue. Règle UNIQUE (lib/auth). (Lecture dynamique, hors cache.)

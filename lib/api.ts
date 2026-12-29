@@ -175,7 +175,8 @@ export function merchantRoute<B = undefined>(
       // drapeau addon `click_collect` de façon tolérante (fail-open sur erreur :
       // ne pas bloquer un légitime sur un hoquet DB — l'UI garde déjà l'accès).
       let ok = hasClickCollect(business);
-      if (!ok) {
+      // Option sans effet pour cette formule (« Essentiel ») : refus direct.
+      if (!ok && hasClickCollect({ ...business, click_collect: true })) {
         try {
           const { data } = await getAdminClient()
             .from("businesses")

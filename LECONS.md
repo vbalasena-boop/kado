@@ -36,3 +36,8 @@ Format : `date — sujet — ce qui a marché / piège / décision` (3 lignes ma
 - Marche : le contrôle de santé du site lit Stripe avec sa propre clé ; y ajouter une vérification évite de demander une clé au fondateur.
 - Piège : un webhook Connect peut viser la même adresse ; ne pas additionner les événements de deux webhooks.
 - Décision : le contrôle quotidien alerte si un événement indispensable n'est pas coché.
+
+## 2026-12-29 click & collect et formule Essentiel
+- Décision : Essentiel payant n'a jamais le click & collect, même si `click_collect` est resté à `true` ; l'essai garde tout.
+- Piège : trois endroits lisaient `click_collect` sans passer par `hasClickCollect` ; toujours utiliser la règle de `lib/auth`.
+- Marche : comparer les quatre cas (Essentiel, essai, ancienne formule, Complet) en une seule passe navigateur.
