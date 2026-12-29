@@ -21,3 +21,8 @@ Format : `date — sujet — ce qui a marché / piège / décision` (3 lignes ma
 - Marche : Postgres jetable + PostgREST + fausse auth locale permet de visiter `/dashboard` connecté sans toucher à la production.
 - Piège : `toLocaleString` sans `timeZone` diffère entre serveur (UTC) et navigateur → erreur d'hydratation ; `display` en CSS annule l'attribut `hidden`.
 - Piège : `stripe_customer_id`, `stripe_subscription_id` et `collect_email` existent en production mais dans aucune migration.
+
+## 2026-12-29 écran de panne
+- Piège : ignorer `error` d'une lecture Supabase transforme une panne en « aucune donnée » (écran de création, second commerce, suppression de compte incomplète).
+- Décision : `getMyBusiness` lève `ServiceUnavailableError` ; routes commerçant → 503, espace → écran « Service momentanément indisponible ».
+- Marche : supabase-js réessaie seul environ 7 s avant de rendre l'erreur ; attendre assez longtemps dans les tests.

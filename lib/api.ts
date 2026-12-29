@@ -150,7 +150,15 @@ export function merchantRoute<B = undefined>(
 ): NextHandler {
   return (async (req: NextRequest, ctx?: { params: Promise<Params> }) => {
     const params = ctx ? await ctx.params : {};
-    const { user, business } = await getMyBusiness();
+    let mine: Awaited<ReturnType<typeof getMyBusiness>>;
+    try {
+      mine = await getMyBusiness();
+    } catch (e) {
+      // Panne auth/base : 503, et surtout pas « non connecté ».
+      reportError(e, { where: req.nextUrl.pathname });
+      return json({ error: "service_unavailable" }, 503);
+    }
+    const { user, business } = mine;
     if (!user || !business) {
       return json({ error: "not_authenticated" }, 401);
     }

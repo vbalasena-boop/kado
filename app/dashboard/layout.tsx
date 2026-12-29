@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   getMyBusiness,
   getMyBusinesses,
+  ServiceUnavailableError,
   hasModule,
   hasClickCollect,
 } from "@/lib/auth";
@@ -12,6 +13,8 @@ import { Icon } from "@/components/icons";
 import { KadoMark } from "@/components/Logo";
 import { BusinessSwitcher } from "@/components/BusinessSwitcher";
 import SupportButton from "@/components/SupportButton";
+import { reportError } from "@/lib/report";
+import ServiceIndisponible from "./ServiceIndisponible";
 import { Onboarding } from "./Onboarding";
 import DashboardNav from "./DashboardNav";
 
@@ -22,7 +25,15 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, business } = await getMyBusiness();
+  let mine: Awaited<ReturnType<typeof getMyBusiness>>;
+  try {
+    mine = await getMyBusiness();
+  } catch (e) {
+    if (!(e instanceof ServiceUnavailableError)) throw e;
+    reportError(e.cause ?? e, { where: "dashboard/layout" });
+    return <ServiceIndisponible />;
+  }
+  const { user, business } = mine;
   if (!user) redirect("/login");
   const admin = isAdminEmail(user.email);
   // Liste des établissements du commerçant (pour le sélecteur multi-établissements)
