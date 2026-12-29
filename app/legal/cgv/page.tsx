@@ -23,23 +23,22 @@ export default function CGV() {
       <h2>2. Service & offre</h2>
       <p>
         Kado est un logiciel en ligne (SaaS) permettant à un commerce de
-        proposer un jeu de roue et/ou une carte de fidélité à ses clients. Le
-        service est proposé selon quatre formules&nbsp;:
+        proposer un jeu et une carte de fidélité à ses clients, ainsi que des
+        outils de comptoir. Le service est proposé selon trois
+        formules&nbsp;:
       </p>
       <ul>
         <li>
-          <b>Jeux</b> — jeu personnalisable au choix (roue de la fortune, carte à
-          gratter ou machine à sous), avis Google et suivi Instagram, cadeaux,
-          validation en caisse, statistiques, collecte d'e-mails.
+          <b>Essentiel</b> — jeu personnalisable au choix (roue de la fortune,
+          carte à gratter ou machine à sous) et carte de fidélité digitale
+          (carte à tampons)&nbsp;: cadeaux et récompenses, e-mails
+          d'anniversaire et parrainage, QR code, validation en caisse,
+          statistiques et export des données.
         </li>
         <li>
-          <b>Fidélité</b> — carte de fidélité digitale (carte à tampons),
-          récompense personnalisable, validation en caisse, statistiques
-          d'inscription.
-        </li>
-        <li>
-          <b>Complet</b> — l'ensemble des fonctionnalités des formules Jeux et
-          Fidélité.
+          <b>Complet</b> — l'ensemble des fonctionnalités de la formule
+          Essentiel, la commande en ligne («&nbsp;Click &amp; collect&nbsp;») et
+          le bipeur digital («&nbsp;Suivi au comptoir&nbsp;»).
         </li>
         <li>
           <b>Comptoir</b> — bipeur digital&nbsp;: le commerce gère une file
@@ -53,12 +52,23 @@ export default function CGV() {
         moment depuis son espace.
       </p>
       <p>
+        <b>Anciennes formules.</b> Les formules <b>Jeux</b> (jeu seul) et{" "}
+        <b>Fidélité</b> (carte de fidélité seule) ne sont plus proposées aux
+        nouveaux clients. Les clients qui y sont déjà abonnés les conservent,
+        avec les mêmes fonctionnalités, tant qu'ils ne changent pas de formule
+        et ne résilient pas leur abonnement.
+      </p>
+      <p>
         Un module de <b>commande en ligne («&nbsp;Click &amp; collect&nbsp;»)</b>,
-        en phase de lancement, peut être activé gratuitement par le vendeur sur
-        demande du client&nbsp;: les clients du commerce commandent en ligne et
-        <b> paient sur place au retrait, directement auprès du commerçant</b>.
-        Kado n'encaisse aucun paiement des clients finaux et n'est pas partie au
-        contrat de vente conclu entre le commerce et ses clients.
+        inclus dans les formules Complet et Comptoir, peut être activé
+        gratuitement par le vendeur, en phase de lancement, sur demande du
+        client pour les autres formules. Les clients du commerce commandent en
+        ligne et <b>paient sur place au retrait</b> ou, si le commerçant a
+        activé cette possibilité, <b>en ligne par carte</b>. Dans ce second cas,
+        le paiement est encaissé directement sur le compte Stripe du commerçant,
+        aux conditions de Stripe. Kado n'encaisse aucun paiement des clients
+        finaux et n'est pas partie au contrat de vente conclu entre le commerce
+        et ses clients.
       </p>
       <p>
         Une prestation optionnelle d'<b>installation clé en main</b> est
@@ -72,9 +82,10 @@ export default function CGV() {
 
       <h2>3. Prix</h2>
       <p>
-        Les abonnements sont facturés mensuellement&nbsp;: <b>Jeux 19&nbsp;€/mois</b>,{" "}
-        <b>Fidélité 19&nbsp;€/mois</b>, <b>Complet 44&nbsp;€/mois</b>,{" "}
-        <b>Comptoir 19&nbsp;€/mois</b>. Deux options mensuelles, sans engagement,
+        Les abonnements sont facturés mensuellement&nbsp;: <b>Essentiel
+        19&nbsp;€/mois</b>, <b>Complet 44&nbsp;€/mois</b>,{" "}
+        <b>Comptoir 19&nbsp;€/mois</b>. Les anciennes formules Jeux et Fidélité
+        restent facturées 19&nbsp;€/mois chacune aux clients déjà abonnés. Deux options mensuelles, sans engagement,
         peuvent être activées et désactivées à tout moment depuis l'espace
         client (prorata appliqué)&nbsp;: <b>«&nbsp;Campagnes&nbsp;» à
         15&nbsp;€/mois</b> (envoi d'offres par e-mail et par notification aux
@@ -174,7 +185,7 @@ export default function CGV() {
         de la consommation. Les tribunaux français sont compétents.
       </p>
 
-      <p className="legal-date">Dernière mise à jour : 17 août 2026.</p>
+      <p className="legal-date">Dernière mise à jour : 29 décembre 2026.</p>
     </article>
   );
 }
