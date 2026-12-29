@@ -21,5 +21,7 @@ Deux agents se relaient sur ce dépôt : **Claude** planifie, vérifie et utilis
 
 **Fini** = critères cochés + `scripts/relais/verifier.sh` OK (ciblé pendant le travail, complet à la fin).
 
+**Principes de code** (Karpathy) : 1) Réfléchir avant de coder : énoncer les hypothèses, signaler les ambiguïtés, ne pas choisir en silence. 2) Simplicité : le minimum de code qui résout le problème, rien de spéculatif. 3) Changements ciblés : chaque ligne modifiée découle de la demande ; ne pas « améliorer » le code voisin, signaler le code mort sans le supprimer ; retirer seulement ce que ses propres changements ont rendu inutile. 4) Exécution guidée par des critères vérifiables : transformer la tâche en objectif testable (test d'abord pour un bug) et boucler jusqu'à vérification.
+
 **Économie** : réponses en français, 5 lignes max, sans récapitulatif.
 <!-- relais:fin -->
