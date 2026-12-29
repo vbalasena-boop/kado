@@ -89,10 +89,10 @@ development_status:
   14-2-mises-a-jour-securite: done
   vitrine-recit-ticket: done
   vitrine-lisibilite: done
-  crons-vers-schedules: review
-  simplifier-formules-tarifs: review
-  commissions-vendeurs-securisees: review
-  prospection-handles-fiables: review
+  crons-vers-schedules: done
+  simplifier-formules-tarifs: done
+  commissions-vendeurs-securisees: done
+  prospection-handles-fiables: done
   audit-global-securite-rgpd-a11y: done
   12-1-migrations-base-vierge: done
   13-1-tarifs-lisibles: done

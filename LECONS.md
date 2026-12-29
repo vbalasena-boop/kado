@@ -26,3 +26,8 @@ Format : `date — sujet — ce qui a marché / piège / décision` (3 lignes ma
 - Piège : ignorer `error` d'une lecture Supabase transforme une panne en « aucune donnée » (écran de création, second commerce, suppression de compte incomplète).
 - Décision : `getMyBusiness` lève `ServiceUnavailableError` ; routes commerçant → 503, espace → écran « Service momentanément indisponible ».
 - Marche : supabase-js réessaie seul environ 7 s avant de rendre l'erreur ; attendre assez longtemps dans les tests.
+
+## 2026-12-29 relecture des chantiers en attente
+- Piège : Stripe a retiré `charge.invoice` ; les remboursements d'abonnement passaient inaperçus (commission, parrainage). Passer par `invoicePayments.list` avec le PaymentIntent.
+- Piège : `next dev` modifie `AGENTS.md` ; le restaurer avant de committer.
+- Décision : colonnes historiques de production ajoutées aux migrations, une base neuve fonctionne désormais.
