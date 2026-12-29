@@ -21,31 +21,41 @@ export default async function ProspectionPage() {
   if (!user) return null; // le layout admin gère l'accès refusé
 
   const admin = getAdminClient();
-  const { data, error } = await admin
-    .from("prospects")
-    .select(
-      "id, name, category, city, google_rating, google_reviews_count, website, instagram_handle, email, score, status, created_at"
-    )
-    .order("score", { ascending: false, nullsFirst: false })
-    .limit(500);
-
-  const base: ProspectRow[] = error ? [] : ((data ?? []) as ProspectRow[]);
+  // Liste complète : les filtres se font dans la page, un prospect non
+  // chargé y serait introuvable.
+  const { base, error } = await fetchAllRows<ProspectRow>((from, to) =>
+    admin
+      .from("prospects")
+      .select(
+        "id, name, category, city, google_rating, google_reviews_count, website, instagram_handle, email, score, status, created_at"
+      )
+      .order("score", { ascending: false, nullsFirst: false })
+      .order("id")
+      .range(from, to)
+  ).then(
+    (base) => ({ base, error: null as unknown }),
+    (error: unknown) => ({ base: [] as ProspectRow[], error })
+  );
 
   // État d'envoi de l'email par prospect (sent > approved > draft), pour un
   // suivi clair par canal dans la liste. Le DM est déduit du statut du prospect.
   const emailStateById: Record<string, "sent" | "approved" | "draft"> = {};
   if (!error && base.length > 0) {
-    const ids = base.map((p) => p.id);
-    const { data: emsgs } = await admin
-      .from("prospect_messages")
-      .select("prospect_id, status")
-      .eq("channel", "email")
-      .in("prospect_id", ids);
+    // Sans filtre par identifiants : 1 500 d'entre eux rendraient l'adresse
+    // de la requête trop longue.
+    const emsgs = await fetchAllRows<{ prospect_id: string; status: string }>((from, to) =>
+      admin
+        .from("prospect_messages")
+        .select("prospect_id, status")
+        .eq("channel", "email")
+        .order("id")
+        .range(from, to)
+    );
     const rank: Record<string, number> = { sent: 3, approved: 2, draft: 1 };
-    for (const m of emsgs ?? []) {
-      const st = m.status as string;
+    for (const m of emsgs) {
+      const st = m.status;
       if (!(st in rank)) continue;
-      const pid = m.prospect_id as string;
+      const pid = m.prospect_id;
       const cur = emailStateById[pid];
       if (!cur || rank[st] > rank[cur]) emailStateById[pid] = st as "sent" | "approved" | "draft";
     }
