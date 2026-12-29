@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { reportError } from "@/lib/report";
 import { isMissingColumnError } from "@/lib/db-errors";
+import { fetchAllRows } from "@/lib/db-pages";
 import {
   sendEmail,
   sendBatch,
@@ -132,6 +133,18 @@ export async function GET(req: NextRequest) {
     throw new Error("email_queue_enqueue_failed");
   };
 
+  // Mémorise un envoi. Un échec est remonté : le même e-mail repartirait demain.
+  const markSent = async (table: string, column: string, id: string) => {
+    const { error } = await db
+      .from(table)
+      .update({ [column]: new Date().toISOString() })
+      .eq("id", id);
+    if (error) {
+      reportError(error, { where: "cron/daily.mark", table, column, id });
+      out.errors.push(`mark ${table}.${column}: ${error.message}`);
+    }
+  };
+
   // ── 1. Relance fin d'essai (J-3) ────────────────────────────────
   try {
     const now = Date.now();
@@ -171,10 +184,7 @@ export async function GET(req: NextRequest) {
         }),
       });
       if (res.ok) {
-        await db
-          .from("businesses")
-          .update({ trial_reminder_sent_at: new Date().toISOString() })
-          .eq("id", biz.id);
+        await markSent("businesses", "trial_reminder_sent_at", biz.id);
         out.reminders++;
       }
     });
@@ -196,13 +206,14 @@ export async function GET(req: NextRequest) {
 
     if (cards && cards.length > 0) {
       const bizIds = [...new Set(cards.map((c) => c.business_id))];
-      const [{ data: cfgs }, { data: bizs }] = await Promise.all([
+      const [{ data: cfgs, error: cfgsError }, { data: bizs, error: bizsError }] = await Promise.all([
         db
           .from("wheel_configs")
           .select("business_id, birthday_enabled, birthday_reward")
           .in("business_id", bizIds),
         db.from("businesses").select("id, name, status").in("id", bizIds),
       ]);
+      if (cfgsError || bizsError) throw cfgsError ?? bizsError;
       const cfgBy = new Map((cfgs ?? []).map((c: any) => [c.business_id, c]));
       const bizBy = new Map((bizs ?? []).map((b: any) => [b.id, b]));
       const yearAgo = Date.now() - 300 * 864e5; // marge : 1 envoi max / ~an
@@ -238,10 +249,7 @@ export async function GET(req: NextRequest) {
           }),
         });
         if (ok) {
-          await db
-            .from("loyalty_cards")
-            .update({ birthday_sent_at: new Date().toISOString() })
-            .eq("id", c.id);
+          await markSent("loyalty_cards", "birthday_sent_at", c.id);
           out.birthdays++;
         }
       });
@@ -266,10 +274,11 @@ export async function GET(req: NextRequest) {
       }
     } else if ((rcfgs ?? []).length) {
       const ids = [...new Set((rcfgs as any[]).map((c) => c.business_id))];
-      const { data: bizs } = await db
+      const { data: bizs, error: bizsError } = await db
         .from("businesses")
         .select("id, name, status")
         .in("id", ids);
+      if (bizsError) throw bizsError;
       const bizBy = new Map((bizs ?? []).map((b: any) => [b.id, b]));
 
       for (const cfg of rcfgs as any[]) {
@@ -278,7 +287,7 @@ export async function GET(req: NextRequest) {
         const goal = Number(cfg.loyalty_goal) || 0;
         if (goal < 2) continue;
 
-        const { data: cards } = await db
+        const { data: cards, error: cardsError } = await db
           .from("loyalty_cards")
           .select(
             "id, email, stamps, reward_ready, marketing_ok, unsubscribed_at, last_stamp_at, nudge_almost_at"
@@ -288,6 +297,7 @@ export async function GET(req: NextRequest) {
           .eq("reward_ready", false)
           .eq("marketing_ok", true)
           .is("unsubscribed_at", null);
+        if (cardsError) throw cardsError;
 
         const eligible = (cards ?? []).filter((c: any) =>
           isAlmostNudgeEligible(c, goal)
@@ -317,10 +327,7 @@ export async function GET(req: NextRequest) {
             }),
           });
           if (ok) {
-            await db
-              .from("loyalty_cards")
-              .update({ nudge_almost_at: new Date().toISOString() })
-              .eq("id", c.id);
+            await markSent("loyalty_cards", "nudge_almost_at", c.id);
             out.reengageAlmost++;
           }
         });
@@ -347,10 +354,11 @@ export async function GET(req: NextRequest) {
       }
     } else if ((icfgs ?? []).length) {
       const ids = [...new Set((icfgs as any[]).map((c) => c.business_id))];
-      const { data: bizs } = await db
+      const { data: bizs, error: bizsError } = await db
         .from("businesses")
         .select("id, name, status")
         .in("id", ids);
+      if (bizsError) throw bizsError;
       const bizBy = new Map((bizs ?? []).map((b: any) => [b.id, b]));
       const now = Date.now();
 
@@ -364,7 +372,7 @@ export async function GET(req: NextRequest) {
         const cutoffMs = now - days * 864e5;
         const cutoffIso = new Date(cutoffMs).toISOString();
 
-        const { data: cards } = await db
+        const { data: cards, error: cardsError } = await db
           .from("loyalty_cards")
           .select(
             "id, email, stamps, marketing_ok, unsubscribed_at, last_stamp_at, nudge_inactive_at"
@@ -374,6 +382,7 @@ export async function GET(req: NextRequest) {
           .is("unsubscribed_at", null)
           .gt("stamps", 0)
           .lt("last_stamp_at", cutoffIso);
+        if (cardsError) throw cardsError;
 
         const eligible = (cards ?? [])
           .filter((c: any) => isInactiveNudgeEligible(c, cutoffMs))
@@ -399,10 +408,7 @@ export async function GET(req: NextRequest) {
             }),
           });
           if (ok) {
-            await db
-              .from("loyalty_cards")
-              .update({ nudge_inactive_at: new Date().toISOString() })
-              .eq("id", c.id);
+            await markSent("loyalty_cards", "nudge_inactive_at", c.id);
             out.reengageInactive++;
           }
         });
@@ -429,10 +435,11 @@ export async function GET(req: NextRequest) {
       }
     } else if ((vcfgs ?? []).length) {
       const ids = [...new Set((vcfgs as any[]).map((c) => c.business_id))];
-      const { data: bizs } = await db
+      const { data: bizs, error: bizsError } = await db
         .from("businesses")
         .select("id, name, status")
         .in("id", ids);
+      if (bizsError) throw bizsError;
       const bizBy = new Map((bizs ?? []).map((b: any) => [b.id, b]));
 
       for (const cfg of vcfgs as any[]) {
@@ -443,7 +450,7 @@ export async function GET(req: NextRequest) {
         const reviewHref = hardenExternalUrl(cfg.review_url);
         if (!reviewHref) continue;
 
-        const { data: cards } = await db
+        const { data: cards, error: cardsError } = await db
           .from("loyalty_cards")
           .select(
             "id, email, rewards_earned, marketing_ok, unsubscribed_at, review_invite_at"
@@ -453,6 +460,7 @@ export async function GET(req: NextRequest) {
           .is("unsubscribed_at", null)
           .is("review_invite_at", null)
           .gte("rewards_earned", 1);
+        if (cardsError) throw cardsError;
 
         const eligible = (cards ?? [])
           .filter((c: any) => isReviewInviteEligible(c))
@@ -479,10 +487,7 @@ export async function GET(req: NextRequest) {
             }),
           });
           if (ok) {
-            await db
-              .from("loyalty_cards")
-              .update({ review_invite_at: new Date().toISOString() })
-              .eq("id", c.id);
+            await markSent("loyalty_cards", "review_invite_at", c.id);
             out.reviewInvites++;
           }
         });
@@ -511,10 +516,11 @@ export async function GET(req: NextRequest) {
       }
     } else if ((lcfgs ?? []).length) {
       const ids = [...new Set((lcfgs as any[]).map((c) => c.business_id))];
-      const { data: bizs } = await db
+      const { data: bizs, error: bizsError } = await db
         .from("businesses")
         .select("id, name, status")
         .in("id", ids);
+      if (bizsError) throw bizsError;
       const bizBy = new Map((bizs ?? []).map((b: any) => [b.id, b]));
 
       for (const cfg of lcfgs as any[]) {
@@ -524,13 +530,14 @@ export async function GET(req: NextRequest) {
         const reviewHref = hardenExternalUrl(cfg.review_url);
         if (!reviewHref) continue;
 
-        const { data: leads } = await db
+        const { data: leads, error: leadsError } = await db
           .from("leads")
           .select("id, email, unsubscribed_at, review_invite_leads_at")
           .eq("business_id", cfg.business_id)
           .is("unsubscribed_at", null)
           .is("review_invite_leads_at", null)
           .not("email", "is", null);
+        if (leadsError) throw leadsError;
 
         const candidates = (leads ?? []).filter((l: any) =>
           isLeadReviewInviteEligible(l)
@@ -542,11 +549,12 @@ export async function GET(req: NextRequest) {
         const emailsLower = [
           ...new Set(candidates.map((c: any) => c.email.toLowerCase())),
         ];
-        const { data: cards } = await db
+        const { data: cards, error: cardsError } = await db
           .from("loyalty_cards")
           .select("email")
           .eq("business_id", cfg.business_id)
           .in("email", emailsLower);
+        if (cardsError) throw cardsError;
         const hasCard = new Set(
           (cards ?? []).map((c: any) => (c.email || "").toLowerCase())
         );
@@ -576,10 +584,7 @@ export async function GET(req: NextRequest) {
             }),
           });
           if (ok) {
-            await db
-              .from("leads")
-              .update({ review_invite_leads_at: new Date().toISOString() })
-              .eq("id", l.id);
+            await markSent("leads", "review_invite_leads_at", l.id);
             out.reviewInvitesLeads++;
           }
         });
@@ -607,10 +612,11 @@ export async function GET(req: NextRequest) {
       }
     } else if ((ccfgs ?? []).length) {
       const ids = [...new Set((ccfgs as any[]).map((c) => c.business_id))];
-      const { data: bizs } = await db
+      const { data: bizs, error: bizsError } = await db
         .from("businesses")
         .select("id, name, slug, status")
         .in("id", ids);
+      if (bizsError) throw bizsError;
       const bizBy = new Map((bizs ?? []).map((b: any) => [b.id, b]));
       const nowMs = Date.now();
       const minAgeIso = new Date(
@@ -624,7 +630,7 @@ export async function GET(req: NextRequest) {
         const biz: any = bizBy.get(cfg.business_id);
         if (!biz || biz.status !== "active") continue;
 
-        const { data: leads } = await db
+        const { data: leads, error: leadsError } = await db
           .from("leads")
           .select("id, email, unsubscribed_at, convert_nudge_at, created_at")
           .eq("business_id", cfg.business_id)
@@ -634,6 +640,7 @@ export async function GET(req: NextRequest) {
           .lte("created_at", minAgeIso)
           .gte("created_at", maxAgeIso)
           .limit(CONVERT_NUDGE_MAX_PER_RUN * 2);
+        if (leadsError) throw leadsError;
 
         const candidates = (leads ?? []).filter((l: any) =>
           isConvertNudgeEligible(l, nowMs)
@@ -645,11 +652,12 @@ export async function GET(req: NextRequest) {
         const emailsLower = [
           ...new Set(candidates.map((c: any) => c.email.toLowerCase())),
         ];
-        const { data: cards } = await db
+        const { data: cards, error: cardsError } = await db
           .from("loyalty_cards")
           .select("email")
           .eq("business_id", cfg.business_id)
           .in("email", emailsLower);
+        if (cardsError) throw cardsError;
         const hasCard = new Set(
           (cards ?? []).map((c: any) => (c.email || "").toLowerCase())
         );
@@ -679,10 +687,7 @@ export async function GET(req: NextRequest) {
             }),
           });
           if (ok) {
-            await db
-              .from("leads")
-              .update({ convert_nudge_at: new Date().toISOString() })
-              .eq("id", l.id);
+            await markSent("leads", "convert_nudge_at", l.id);
             out.convertNudges++;
           }
         });
@@ -719,11 +724,13 @@ export async function GET(req: NextRequest) {
     }
 
     for (const c of due ?? []) {
-      const { data: biz } = await db
+      const { data: biz, error: bizError } = await db
         .from("businesses")
         .select("id, name, slug, status, subscription_status, campaigns_addon")
         .eq("id", c.business_id)
         .maybeSingle();
+      // Lecture en panne ≠ option résiliée : on retentera demain.
+      if (bizError) throw bizError;
       const entitled =
         biz &&
         biz.status === "active" &&
@@ -739,6 +746,21 @@ export async function GET(req: NextRequest) {
       const channel = ["email", "push", "both"].includes(c.channel)
         ? c.channel
         : "both";
+      const audience =
+        channel !== "push"
+          ? await buildCampaignAudience(db, c.business_id)
+          : [];
+      // Campagne classée AVANT le push : sinon un échec le renverrait demain.
+      const { error: startError } = await db
+        .from("campaigns")
+        .update({
+          scheduled_for: null,
+          ...(audience.length > 0
+            ? { pending_recipients: audience }
+            : { sent_at: new Date().toISOString() }),
+        })
+        .eq("id", c.id);
+      if (startError) throw startError;
       // Push aux clients abonnés aux offres, au démarrage de la campagne
       let pushed = 0;
       if (channel !== "email") {
@@ -752,19 +774,6 @@ export async function GET(req: NextRequest) {
           /* jamais bloquant */
         }
       }
-      const audience =
-        channel !== "push"
-          ? await buildCampaignAudience(db, c.business_id)
-          : [];
-      await db
-        .from("campaigns")
-        .update({
-          scheduled_for: null,
-          ...(audience.length > 0
-            ? { pending_recipients: audience }
-            : { sent_at: new Date().toISOString() }),
-        })
-        .eq("id", c.id);
       // compteur push (tolérant si la colonne manque ; sinon on ne gobe plus
       // une vraie panne — le cron poursuit quoi qu'il arrive).
       if (pushed > 0) {
@@ -803,11 +812,12 @@ export async function GET(req: NextRequest) {
           .eq("id", c.id);
         continue;
       }
-      const { data: biz } = await db
+      const { data: biz, error: bizError } = await db
         .from("businesses")
         .select("id, name, slug, status, subscription_status, campaigns_addon")
         .eq("id", c.business_id)
         .maybeSingle();
+      if (bizError) throw bizError;
       const entitled =
         biz &&
         biz.status === "active" &&
@@ -822,6 +832,12 @@ export async function GET(req: NextRequest) {
 
       const chunk = pending.slice(0, DAILY_CHUNK);
       const rest = pending.slice(DAILY_CHUNK);
+      // La liste date du lancement : on retire ceux qui se sont désinscrits
+      // depuis (l'envoi s'étale sur plusieurs jours).
+      const stillOptedIn = new Set(
+        await buildCampaignAudience(db, biz.id, Infinity)
+      );
+      const recipients = chunk.filter((email) => stillOptedIn.has(email.toLowerCase()));
       const { email: owner } = await getOwnerContact(db, biz.id);
       const sent = await sendBatch(
         buildCampaignPayloads(
@@ -829,10 +845,10 @@ export async function GET(req: NextRequest) {
           owner ?? undefined,
           c.subject,
           c.body,
-          chunk
+          recipients
         )
       );
-      await db
+      const { error: dripError } = await db
         .from("campaigns")
         .update({
           sent_count: (c.sent_count || 0) + sent,
@@ -841,6 +857,7 @@ export async function GET(req: NextRequest) {
             : { pending_recipients: null, sent_at: new Date().toISOString() }),
         })
         .eq("id", c.id);
+      if (dripError) throw dripError;
       out.campaigns++;
     }
   } catch (e: any) {
@@ -1033,11 +1050,12 @@ export async function GET(req: NextRequest) {
     let drawBizById = new Map<string, any>();
     if (drawList.length) {
       const ids = Array.from(new Set(drawList.map((c) => c.business_id)));
-      const { data: bizRows } = await db
+      const { data: bizRows, error: bizRowsError } = await db
         .from("businesses")
         .select("id, name, status")
         .in("id", ids)
         .eq("status", "active");
+      if (bizRowsError) throw bizRowsError;
       drawBizById = new Map((bizRows ?? []).map((b: any) => [b.id, b]));
     }
 
@@ -1061,15 +1079,19 @@ export async function GET(req: NextRequest) {
 
       // Participants : e-mails uniques laissés depuis la fenêtre = une période
       const windowStart = new Date(Date.now() - period * 864e5).toISOString();
-      const { data: entries } = await db
-        .from("leads")
-        .select("email")
-        .eq("business_id", biz.id)
-        .gte("created_at", windowStart)
-        .not("email", "is", null);
+      const entries = await fetchAllRows<{ email: string | null }>((from, to) =>
+        db
+          .from("leads")
+          .select("email")
+          .eq("business_id", biz.id)
+          .gte("created_at", windowStart)
+          .not("email", "is", null)
+          .order("id")
+          .range(from, to)
+      );
       const emails = Array.from(
         new Set(
-          (entries ?? [])
+          entries
             .map((e) => (e.email || "").trim().toLowerCase())
             .filter(Boolean)
         )
@@ -1089,6 +1111,14 @@ export async function GET(req: NextRequest) {
         await db.from("wheel_configs").update(reprog).eq("business_id", biz.id);
         continue;
       }
+
+      // Reprogrammé AVANT les e-mails : si l'écriture échoue, aucun gagnant n'est
+      // annoncé, au lieu d'un nouveau gagnant chaque matin.
+      const { error: drawError } = await db
+        .from("wheel_configs")
+        .update(reprog)
+        .eq("business_id", biz.id);
+      if (drawError) throw drawError;
 
       const winner = emails[Math.floor(Math.random() * emails.length)];
       const prize =
@@ -1124,7 +1154,6 @@ export async function GET(req: NextRequest) {
         });
       }
 
-      await db.from("wheel_configs").update(reprog).eq("business_id", biz.id);
       out.draws++;
     }
   } catch (e: any) {

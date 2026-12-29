@@ -34,6 +34,7 @@ beforeEach(() => {
   m.create.mockResolvedValue({ url: "https://checkout.test" });
 });
 it("checkout utilise uniquement le prix Essentiel et ses métadonnées", async () => {
+  m.business.stripe_subscription_id = null;
   const { POST } = await import("@/app/api/billing/checkout/route");
   expect((await POST(request())).status).toBe(200);
   expect(m.create).toHaveBeenCalledWith(expect.objectContaining({ line_items: [{ price: "price_essentiel", quantity: 1 }], subscription_data: { metadata: { business_id: "biz", plan: "essentiel" } } }));

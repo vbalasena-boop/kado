@@ -10,6 +10,7 @@
  */
 import { ImapFlow } from "imapflow";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/db-pages";
 import { reportError } from "@/lib/report";
 import { NON_CONTACTABLE_STATUSES, type ProspectStatus } from "@/lib/prospection/types";
 import { notifyProspectActivity } from "@/lib/prospection/notify";
@@ -126,12 +127,19 @@ export async function runReplyDetection(
   }
 
   const db = getAdminClient();
-  const { data } = await db
-    .from("prospects")
-    .select("id, name, email, status")
-    .not("email", "is", null)
-    .limit(5000);
-  const prospects = (data ?? []) as { id: string; name: string; email: string; status: ProspectStatus }[];
+  const prospects = await fetchAllRows<{
+    id: string;
+    name: string;
+    email: string;
+    status: ProspectStatus;
+  }>((from, to) =>
+    db
+      .from("prospects")
+      .select("id, name, email, status")
+      .not("email", "is", null)
+      .order("id")
+      .range(from, to)
+  );
 
   const now = new Date().toISOString();
   let matched = 0;

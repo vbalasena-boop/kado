@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { adminRoute } from "@/lib/api";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/db-pages";
 import { PROSPECT_SEGMENTS } from "@/lib/prospection/types";
 import { scoreProspect } from "@/lib/prospection/score";
 
@@ -76,12 +77,14 @@ export const POST = adminRoute({
 
     const existingEmails = new Set<string>();
     if (emails.length > 0) {
-      const { data: ex } = await db.from("prospects").select("email").in("email", emails);
+      const { data: ex, error: exError } = await db.from("prospects").select("email").in("email", emails);
+      if (exError) throw exError;
       for (const r of ex ?? []) if (r.email) existingEmails.add((r.email as string).toLowerCase());
-      const { data: sup } = await db
+      const { data: sup, error: supError } = await db
         .from("suppression_list")
         .select("email")
         .in("email", emails);
+      if (supError) throw supError;
       for (const r of sup ?? []) if (r.email) existingEmails.add((r.email as string).toLowerCase());
     }
 
@@ -91,10 +94,11 @@ export const POST = adminRoute({
     const nameCityKey = (name: string, city: string | null) =>
       `${name.trim().toLowerCase()}|${(city ?? "").trim().toLowerCase()}`;
     if (candidates.length > 0) {
-      const q = db.from("prospects").select("name, city").limit(5000);
-      const { data: ex } = cities.length > 0 ? await q.in("city", cities) : await q;
-      for (const r of ex ?? [])
-        existingNameCity.add(nameCityKey(r.name as string, (r.city as string) ?? null));
+      const ex = await fetchAllRows<{ name: string; city: string | null }>((from, to) => {
+        const q = db.from("prospects").select("name, city");
+        return (cities.length > 0 ? q.in("city", cities) : q).order("id").range(from, to);
+      });
+      for (const r of ex) existingNameCity.add(nameCityKey(r.name, r.city ?? null));
     }
 
     // --- Filtrage : doublons + dédup interne au fichier ---

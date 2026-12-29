@@ -21,6 +21,12 @@ type LoyaltyView = {
 };
 type LoyaltyResult = { status: string; card?: LoyaltyView } | null;
 
+/** Panne ou réseau coupé : ne jamais dire au client que son code est faux. */
+const PANNE = {
+  txt: "⚠️ Vérification impossible pour le moment. Réessayez dans un instant.",
+  cls: "warn",
+};
+
 const LABELS: Record<string, { txt: string; cls: string }> = {
   valid: { txt: "✅ Code valide — cadeau à remettre", cls: "ok" },
   redeemed: { txt: "✅ Cadeau remis et marqué comme utilisé", cls: "ok" },
@@ -32,6 +38,7 @@ const LABELS: Record<string, { txt: string; cls: string }> = {
   expired: { txt: "⏰ Code expiré", cls: "warn" },
   no_win: { txt: "❌ Ce tour n'a rien gagné", cls: "bad" },
   not_found: { txt: "❌ Code introuvable", cls: "bad" },
+  error: PANNE,
 };
 
 const FID_LABELS: Record<string, { txt: string; cls: string }> = {
@@ -48,6 +55,7 @@ const FID_LABELS: Record<string, { txt: string; cls: string }> = {
     txt: "La carte de fidélité n'est pas activée. Activez-la dans « Mon jeu ».",
     cls: "warn",
   },
+  error: PANNE,
 };
 
 export default function ValidateClient() {
@@ -66,9 +74,9 @@ export default function ValidateClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query: q, action }),
       });
-      setFidResult(await res.json());
+      setFidResult(res.ok ? await res.json() : { status: "error" });
     } catch {
-      setFidResult({ status: "not_found" });
+      setFidResult({ status: "error" });
     } finally {
       setFidLoading(false);
     }
@@ -94,9 +102,9 @@ export default function ValidateClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code: c, action }),
       });
-      setResult(await res.json());
+      setResult(res.ok ? await res.json() : { status: "error" });
     } catch {
-      setResult({ status: "not_found" });
+      setResult({ status: "error" });
     } finally {
       setLoading(false);
     }

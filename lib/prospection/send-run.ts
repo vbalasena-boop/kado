@@ -5,6 +5,7 @@
  * de désinscription et le statut du prospect. Idempotent (message → 'sent').
  */
 import { getAdminClient } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/db-pages";
 import { sendProspectEmail, finalizeBody } from "@/lib/prospection/sender";
 import { unsubUrl } from "@/lib/prospection/unsub";
 import {
@@ -96,11 +97,14 @@ export async function runProspectionSend(): Promise<SendSummary> {
   // passages dans la journée.
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);
-  const { count: sentToday } = await db
+  const { count: sentToday, error: sentTodayError } = await db
     .from("prospect_events")
     .select("*", { count: "exact", head: true })
     .in("type", ["email_sent", "email_followup_sent"])
     .gte("created_at", startOfDay.toISOString());
+
+  // Compteur illisible : on n'envoie rien plutôt que de dépasser le plafond.
+  if (sentTodayError) throw new Error(sentTodayError.message);
 
   const remainingToday = Math.max(0, dailyCap - (sentToday ?? 0));
   const cap = Math.min(batch, remainingToday); // budget d'envoi de CE passage
@@ -124,8 +128,11 @@ export async function runProspectionSend(): Promise<SendSummary> {
     prospects: { email: string | null; status: string };
   }[];
 
-  const { data: supp } = await db.from("suppression_list").select("email");
-  const suppressed = new Set((supp ?? []).map((s) => (s.email ?? "").toLowerCase()));
+  // Liste lue en entier, et erreur levée : jamais d'envoi à un désinscrit.
+  const supp = await fetchAllRows<{ email: string | null }>((from, to) =>
+    db.from("suppression_list").select("email").order("id").range(from, to)
+  );
+  const suppressed = new Set(supp.map((s) => (s.email ?? "").toLowerCase()));
 
   // Cache des verdicts de vérification (évite les lookups DNS répétés).
   const verdictCache = new Map<string, EmailVerdict>();
@@ -174,10 +181,12 @@ export async function runProspectionSend(): Promise<SendSummary> {
     }
     if (res.simulated) out.simulated = true;
 
-    await db
+    const { error: markError } = await db
       .from("prospect_messages")
       .update({ status: "sent", sent_at: new Date().toISOString() })
       .eq("id", m.id);
+    // Envoi non mémorisé : on s'arrête pour ne pas l'envoyer à répétition.
+    if (markError) throw new Error(markError.message);
     await db
       .from("prospects")
       .update({ status: "emailed", updated_at: new Date().toISOString() })
@@ -219,12 +228,13 @@ export async function runProspectionSend(): Promise<SendSummary> {
   const firstIds = firsts.map((f) => f.prospect_id);
   const alreadyRelanced = new Set<string>();
   if (firstIds.length > 0) {
-    const { data: seconds } = await db
+    const { data: seconds, error: secondsError } = await db
       .from("prospect_messages")
       .select("prospect_id")
       .eq("channel", "email")
       .eq("step", 2)
       .in("prospect_id", firstIds);
+    if (secondsError) throw new Error(secondsError.message);
     for (const s of seconds ?? []) alreadyRelanced.add(s.prospect_id as string);
   }
 
@@ -260,7 +270,7 @@ export async function runProspectionSend(): Promise<SendSummary> {
     }
     if (res.simulated) out.simulated = true;
 
-    await db.from("prospect_messages").insert({
+    const { error: markError } = await db.from("prospect_messages").insert({
       prospect_id: f.prospect_id,
       channel: "email",
       step: 2,
@@ -269,6 +279,7 @@ export async function runProspectionSend(): Promise<SendSummary> {
       status: "sent",
       sent_at: new Date().toISOString(),
     });
+    if (markError) throw new Error(markError.message);
     await db
       .from("prospect_events")
       .insert({ prospect_id: f.prospect_id, type: "email_followup_sent", meta: { simulated: res.simulated ?? false } });
@@ -309,12 +320,13 @@ export async function runProspectionSend(): Promise<SendSummary> {
   const secondIds = seconds.map((f) => f.prospect_id);
   const alreadyLast = new Set<string>();
   if (secondIds.length > 0) {
-    const { data: thirds } = await db
+    const { data: thirds, error: thirdsError } = await db
       .from("prospect_messages")
       .select("prospect_id")
       .eq("channel", "email")
       .eq("step", 3)
       .in("prospect_id", secondIds);
+    if (thirdsError) throw new Error(thirdsError.message);
     for (const t of thirds ?? []) alreadyLast.add(t.prospect_id as string);
   }
 
@@ -349,7 +361,7 @@ export async function runProspectionSend(): Promise<SendSummary> {
     }
     if (res.simulated) out.simulated = true;
 
-    await db.from("prospect_messages").insert({
+    const { error: markError } = await db.from("prospect_messages").insert({
       prospect_id: f.prospect_id,
       channel: "email",
       step: 3,
@@ -358,6 +370,7 @@ export async function runProspectionSend(): Promise<SendSummary> {
       status: "sent",
       sent_at: new Date().toISOString(),
     });
+    if (markError) throw new Error(markError.message);
     await db
       .from("prospect_events")
       .insert({ prospect_id: f.prospect_id, type: "email_followup_sent", meta: { simulated: res.simulated ?? false, step: 3 } });

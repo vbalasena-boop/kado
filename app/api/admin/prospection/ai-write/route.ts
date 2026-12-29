@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { adminRoute } from "@/lib/api";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/db-pages";
 import { aiWriterConfigured, writeMessagesWithAI, AI_TONES } from "@/lib/prospection/ai-writer";
 import { fetchSiteExcerpt } from "@/lib/prospection/site-excerpt";
 
@@ -109,12 +110,15 @@ export const POST = adminRoute({
       candidatesLen = 1;
     } else {
       // Mode lot : prospects contactables non encore rédigés par IA, par score.
-      const { data: doneEvents } = await db
-        .from("prospect_events")
-        .select("prospect_id")
-        .eq("type", "ai_written")
-        .limit(10000);
-      const doneIds = new Set((doneEvents ?? []).map((e) => e.prospect_id as string));
+      const doneEvents = await fetchAllRows<{ prospect_id: string }>((from, to) =>
+        db
+          .from("prospect_events")
+          .select("prospect_id")
+          .eq("type", "ai_written")
+          .order("id")
+          .range(from, to)
+      );
+      const doneIds = new Set(doneEvents.map((e) => e.prospect_id));
 
       const { data, error } = await db
         .from("prospects")

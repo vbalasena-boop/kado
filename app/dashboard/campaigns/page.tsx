@@ -1,5 +1,6 @@
 import { getMyBusiness } from "@/lib/auth";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { buildCampaignAudience } from "@/lib/campaigns";
 import CampaignsClient from "./CampaignsClient";
 
 export const dynamic = "force-dynamic";
@@ -25,28 +26,8 @@ export default async function CampaignsPage() {
   }
   const hasAccess = isTrial || addonOn;
 
-  // Audience opt-in dédupliquée
-  const emails = new Set<string>();
-  const { data: leads } = await db
-    .from("leads")
-    .select("email, unsubscribed_at")
-    .eq("business_id", business.id)
-    .not("email", "is", null);
-  for (const l of leads ?? []) {
-    if (l.email && !l.unsubscribed_at) emails.add(l.email.toLowerCase());
-  }
-  try {
-    const { data: cards } = await db
-      .from("loyalty_cards")
-      .select("email, marketing_ok, unsubscribed_at")
-      .eq("business_id", business.id)
-      .eq("marketing_ok", true);
-    for (const c of cards ?? []) {
-      if (c.email && !c.unsubscribed_at) emails.add(c.email.toLowerCase());
-    }
-  } catch {
-    /* colonnes absentes */
-  }
+  // Même calcul que l'envoi réel : le nombre affiché est celui qui partira.
+  const audience = await buildCampaignAudience(db, business.id);
 
   // Appareils abonnés aux notifications push (lecture tolérante)
   let pushAudience = 0;
@@ -121,7 +102,7 @@ export default async function CampaignsPage() {
       isTrial={isTrial}
       addonOn={addonOn}
       hasSubscription={!!business.stripe_subscription_id}
-      audience={emails.size}
+      audience={audience.length}
       pushAudience={pushAudience}
       businessName={business.name}
       history={history}

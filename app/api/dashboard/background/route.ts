@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { revalidateTag } from "next/cache";
 import { getMyBusiness } from "@/lib/auth";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { reportError } from "@/lib/report";
 import { imageExt, normalizeUploadedImage } from "@/lib/upload";
 
 export const dynamic = "force-dynamic";
@@ -80,10 +81,14 @@ export async function DELETE() {
     return Response.json({ error: "not_authenticated" }, { status: 401 });
   }
   const db = getAdminClient();
-  await db
+  const { error } = await db
     .from("wheel_configs")
     .update({ bg_image_url: null })
     .eq("business_id", business.id);
+  if (error) {
+    reportError(error, { where: "dashboard/background.delete" });
+    return Response.json({ error: "server_error" }, { status: 500 });
+  }
   revalidateTag(`biz-${business.slug}`, { expire: 0 });
   return Response.json({ ok: true });
 }

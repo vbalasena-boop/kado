@@ -41,3 +41,8 @@ Format : `date — sujet — ce qui a marché / piège / décision` (3 lignes ma
 - Décision : Essentiel payant n'a jamais le click & collect, même si `click_collect` est resté à `true` ; l'essai garde tout.
 - Piège : trois endroits lisaient `click_collect` sans passer par `hasClickCollect` ; toujours utiliser la règle de `lib/auth`.
 - Marche : comparer les quatre cas (Essentiel, essai, ancienne formule, Complet) en une seule passe navigateur.
+
+## 2026-12-29 facturation, envois et caisse
+- Piège : Stripe a retiré `coupon` au profit de `discounts` ; un `as any` cachait l'erreur et le mois de parrainage n'était jamais appliqué. Pas de `as any` sur un appel Stripe.
+- Piège : Supabase coupe toute lecture à 1 000 lignes, même avec `.limit(5000)` ; utiliser `fetchAllRows` (`lib/db-pages.ts`).
+- Décision : la formule n'est écrite qu'au paiement (webhook), et l'identifiant d'abonnement est effacé à la résiliation pour permettre de se réabonner.

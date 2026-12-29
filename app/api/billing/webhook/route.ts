@@ -138,8 +138,11 @@ async function applySubscription(sub: Stripe.Subscription) {
     price && sub.items?.data?.some((item) => item.price?.id === price)
   )?.[0];
   const plan = pricePlan ?? sub.metadata?.plan;
+  // Abonnement terminé pour de bon : on détache son identifiant, sinon l'espace
+  // de facturation croit l'abonnement en cours et ne propose plus de se réabonner.
+  const ended = sub.status === "canceled" || sub.status === "incomplete_expired";
   const patch: Record<string, unknown> = {
-    stripe_subscription_id: sub.id,
+    stripe_subscription_id: ended ? null : sub.id,
     subscription_status: active ? "active" : "suspended",
     status: active ? "active" : "suspended",
     subscription_ends_at: endsAt,
@@ -154,7 +157,9 @@ async function applySubscription(sub: Stripe.Subscription) {
     patch.campaigns_addon = false;
   }
 
-  const query = db.from("businesses").update(patch);
+  let query = db.from("businesses").update(patch);
+  // La fin d'un ANCIEN abonnement ne doit pas couper le nouveau.
+  if (ended) query = query.eq("stripe_subscription_id", sub.id);
   const { data: updatedBusiness, error: updateError } = businessId
     ? await query.eq("id", businessId).select("id").maybeSingle()
     : await query
@@ -162,6 +167,8 @@ async function applySubscription(sub: Stripe.Subscription) {
         .select("id")
         .maybeSingle();
   if (updateError) throw updateError;
+  // Déjà traité (événement rejoué) ou abonnement remplacé : rien à faire.
+  if (!updatedBusiness && ended) return;
   if (!updatedBusiness) throw new Error("Stripe subscription business was not found");
 
   // Idem pour l'option « Suivi au comptoir » — écriture séparée et tolérante
@@ -403,10 +410,11 @@ export async function POST(req: NextRequest) {
                 .maybeSingle();
               if (sponsor) {
                 // marque la récompense AVANT de l'accorder (anti-doublon)
-                await db
+                const { error: markError } = await db
                   .from("businesses")
                   .update({ referral_rewarded_at: new Date().toISOString() })
                   .eq("id", refBiz.id);
+                if (markError) throw markError;
 
                 let granted = false;
                 if (sponsor.stripe_subscription_id) {
@@ -417,12 +425,21 @@ export async function POST(req: NextRequest) {
                       duration: "once",
                       name: "Parrainage Kado — 1 mois offert",
                     });
+                    // `discounts` remplace la liste : on conserve les remises
+                    // en cours (l'ancien paramètre `coupon` n'existe plus).
+                    const current = await stripe.subscriptions.retrieve(
+                      sponsor.stripe_subscription_id
+                    );
+                    const kept = (current.discounts ?? []).map((d) => ({
+                      discount: typeof d === "string" ? d : d.id,
+                    }));
                     await stripe.subscriptions.update(
                       sponsor.stripe_subscription_id,
-                      { coupon: coupon.id } as any
+                      { discounts: [...kept, { coupon: coupon.id }] }
                     );
                     granted = true;
-                  } catch {
+                  } catch (e) {
+                    reportError(e, { where: "billing.webhook.referral_coupon" });
                     /* repli ci-dessous */
                   }
                 }
@@ -434,7 +451,7 @@ export async function POST(req: NextRequest) {
                       ? new Date(sponsor.subscription_ends_at).getTime()
                       : 0
                   );
-                  await db
+                  const { error: extendError } = await db
                     .from("businesses")
                     .update({
                       subscription_ends_at: new Date(
@@ -443,6 +460,7 @@ export async function POST(req: NextRequest) {
                       status: "active",
                     })
                     .eq("id", sponsor.id);
+                  if (extendError) throw extendError;
                 }
 
                 const { email: spEmail } = await getOwnerContact(
@@ -558,13 +576,15 @@ export async function POST(req: NextRequest) {
         const businessId = session.metadata?.business_id;
         if ((setup === "remote" || setup === "onsite") && businessId) {
           const db = getAdminClient();
-          await db
+          const { error: setupError } = await db
             .from("businesses")
             .update({
               setup_option: setup,
               setup_paid_at: new Date().toISOString(),
             })
             .eq("id", businessId);
+          // Signalé sans bloquer : les e-mails ci-dessous préviennent l'équipe.
+          if (setupError) reportError(setupError, { where: "billing.webhook.setup" });
 
           const label =
             setup === "onsite"
@@ -640,16 +660,14 @@ export async function POST(req: NextRequest) {
         // « paiements activés » (peut passer à true après l'onboarding).
         const account = event.data.object as Stripe.Account;
         const bizId = account.metadata?.business_id;
-        try {
-          const db = getAdminClient();
-          const q = db
-            .from("businesses")
-            .update({ stripe_account_ready: !!account.charges_enabled });
-          if (bizId) await q.eq("id", bizId);
-          else await q.eq("stripe_account_id", account.id);
-        } catch {
-          /* colonne absente : ignoré */
-        }
+        const q = getAdminClient()
+          .from("businesses")
+          .update({ stripe_account_ready: !!account.charges_enabled });
+        const { error } = bizId
+          ? await q.eq("id", bizId)
+          : await q.eq("stripe_account_id", account.id);
+        // Échec réel → 500 : Stripe renverra l'événement.
+        if (error && !isMissingColumnError(error)) throw error;
         break;
       }
       case "invoice.payment_failed": {

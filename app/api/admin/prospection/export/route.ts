@@ -1,5 +1,6 @@
 import { adminRoute } from "@/lib/api";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/db-pages";
 import type { ProspectStatus } from "@/lib/prospection/types";
 
 export const dynamic = "force-dynamic";
@@ -44,16 +45,16 @@ function csv(value: string | number | null): string {
 export const GET = adminRoute({
   handler: async () => {
     const db = getAdminClient();
-    const { data, error } = await db
-      .from("prospects")
-      .select(
-        "name, city, category, google_rating, google_reviews_count, score, email, instagram_handle, status, created_at"
-      )
-      .order("score", { ascending: false, nullsFirst: false })
-      .limit(5000);
-    if (error) return Response.json({ error: "db_error" }, { status: 500 });
-
-    const rows = (data ?? []) as Row[];
+    const rows = await fetchAllRows<Row>((from, to) =>
+      db
+        .from("prospects")
+        .select(
+          "name, city, category, google_rating, google_reviews_count, score, email, instagram_handle, status, created_at"
+        )
+        .order("score", { ascending: false, nullsFirst: false })
+        .order("id")
+        .range(from, to)
+    );
     const header = [
       "Nom",
       "Ville",
