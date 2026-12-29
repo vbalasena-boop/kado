@@ -51,6 +51,5 @@ Le client scanne un QR code au comptoir, reçoit un numéro de beeper sans compt
 
 ## Reprise
 
-- Fait : relecture des différences et de tous les nouveaux fichiers contre chaque critère ; aucun défaut confirmé nécessitant une correction du code ; `scripts/relais/verifier.sh` relancé et OK (unitaires, lint, types) ; aucun commit/push.
-- Reste : appliquer la migration sur la base de test, valider réellement la RLS (critère dashboard toujours ouvert), puis exécuter les E2E via l’autopilote ; Playwright non lancé pendant cette relecture ; configurer le slug pilote au déploiement.
-- Prochaine commande : `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/beeper.sql` sur une base de test migrée, puis E2E selon les prérequis ci-dessus.
+- 29/12 : **abandonné** sur décision du fondateur, au profit du « Bipeur digital » existant (`app/api/order/ticket`). Code de 19123d7 retiré ; jamais activé ni migré en production.
+- Reste : rien.
