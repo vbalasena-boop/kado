@@ -29,13 +29,18 @@ export const POST = publicRoute({
     // `.limit(1)` : un compte peut en posséder plusieurs (multi-établissements)
     // — sans borne, `maybeSingle()` lèverait sur >1 ligne, l'erreur serait
     // avalée et un doublon serait créé. On prend le plus ancien.
-    const { data: existing } = await db
+    const { data: existing, error: existingErr } = await db
       .from("businesses")
       .select("id, slug")
       .eq("owner_user_id", user.id)
       .order("created_at", { ascending: true })
       .limit(1)
       .maybeSingle();
+    // Lecture en échec : on ne sait pas s'il a déjà un commerce → ne rien créer.
+    if (existingErr) {
+      reportError(existingErr, { where: "api/onboarding", phase: "existing" });
+      return Response.json({ error: "service_unavailable" }, { status: 503 });
+    }
     if (existing) return Response.json({ ok: true, slug: existing.slug });
 
     let body: {
