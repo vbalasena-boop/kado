@@ -10215,3 +10215,4 @@ body:has(.vitrine) {
 .legal .legal-doc h1 { letter-spacing: -0.04em; }
 .legal .legal-doc code { background: #f0e4d1; }
 .legal .legal-note { background: #f7e4d7; }
+.legal .legal-doc p + p { margin-top: 12px; }
