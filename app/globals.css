@@ -2678,7 +2678,7 @@ canvas#confetti {
   display: grid;
   place-items: center;
   background: var(--pp-primary, #f0a52e);
-  color: #fff;
+  color: var(--pp-on-primary, #000);
   font-weight: 800;
   font-size: 22px;
 }

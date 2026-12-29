@@ -68,7 +68,7 @@ export default async function VendeursPage() {
     }
   }
 
-  // Exigible = client toujours actif ET délai de sécurité de 60 jours passé (30 jours).
+  // Exigible = client toujours actif ET délai de sécurité de 60 jours passé.
 
   const bizStatus = new Map(referred.map((b) => [b.id, b.subscription_status]));
   const isActiveBiz = (id: string) =>

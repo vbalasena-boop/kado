@@ -13,6 +13,31 @@ import {
   formatEuros,
 } from "@/lib/orders";
 
+/**
+ * Ce paiement règle-t-il une facture d'ABONNEMENT ? Stripe a retiré
+ * `charge.invoice` de ses versions récentes : on passe alors par le paiement de
+ * facture lié au PaymentIntent. L'ancien champ reste lu pour les événements
+ * émis dans une ancienne version.
+ */
+async function isSubscriptionCharge(stripe: Stripe, ch: Stripe.Charge): Promise<boolean> {
+  let ref = (ch as Stripe.Charge & { invoice?: string | Stripe.Invoice | null }).invoice ?? null;
+  if (!ref) {
+    const pi = typeof ch.payment_intent === "string" ? ch.payment_intent : ch.payment_intent?.id;
+    if (!pi) return false;
+    const { data } = await stripe.invoicePayments.list({
+      payment: { type: "payment_intent", payment_intent: pi },
+      limit: 1,
+    });
+    ref = (data[0]?.invoice as string | Stripe.Invoice | undefined) ?? null;
+  }
+  if (!ref) return false;
+  const invoice = typeof ref === "string" ? await stripe.invoices.retrieve(ref) : ref;
+  return !!(
+    (invoice as Stripe.Invoice & { subscription?: unknown }).subscription ??
+    invoice.parent?.subscription_details?.subscription
+  );
+}
+
 /** Annulation conditionnelle : un versement effectué reste immuable. */
 async function cancelSellerCommission(ch: Stripe.Charge, reason: string) {
   const customerId = typeof ch.customer === "string" ? ch.customer : ch.customer?.id;
@@ -723,14 +748,11 @@ export async function POST(req: NextRequest) {
       }
       case "charge.refunded": {
         const charge = event.data.object as Stripe.Charge;
-        const invoiceRef = (charge as Stripe.Charge & { invoice?: string | Stripe.Invoice | null }).invoice;
-        if (charge.amount > 0 && charge.amount_refunded >= charge.amount && invoiceRef) {
-          const invoice = typeof invoiceRef === "string"
-            ? await stripe.invoices.retrieve(invoiceRef) : invoiceRef;
-          const subscription = (invoice as Stripe.Invoice & { subscription?: unknown }).subscription
-            ?? invoice.parent?.subscription_details?.subscription;
-          if (subscription) await cancelSellerCommission(charge, "remboursement total");
-        }
+        const subscriptionRefund =
+          charge.amount > 0 &&
+          charge.amount_refunded >= charge.amount &&
+          (await isSubscriptionCharge(stripe, charge));
+        if (subscriptionRefund) await cancelSellerCommission(charge, "remboursement total");
         // Reprise de parrainage — approche PRUDENTE : on ne mute pas Stripe
         // automatiquement (impossible de cibler de façon fiable le coupon du
         // bon filleul). On DÉTECTE le cas et on ALERTE l'admin pour qu'il
@@ -739,11 +761,9 @@ export async function POST(req: NextRequest) {
         // (exclut les remboursements de commande / installation / partiels).
         try {
           const ch = event.data.object as Stripe.Charge;
-          const fullRefund = ch.amount > 0 && ch.amount_refunded >= ch.amount;
-          const isSubscription = !!(ch as { invoice?: unknown }).invoice;
           const customerId =
             typeof ch.customer === "string" ? ch.customer : ch.customer?.id ?? null;
-          if (fullRefund && isSubscription && customerId) {
+          if (subscriptionRefund && customerId) {
             const db = getAdminClient();
             const { data: filleul } = await db
               .from("businesses")

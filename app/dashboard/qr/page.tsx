@@ -1,3 +1,4 @@
+import { wheelTextColor } from "@/lib/wheel-face";
 import { headers } from "next/headers";
 import QRCode from "qrcode";
 import { getMyBusiness } from "@/lib/auth";
@@ -192,6 +193,7 @@ export default async function QrPage() {
     "--pp-bg": posterBg,
     "--pp-ink": ink,
     "--pp-primary": primary,
+    "--pp-on-primary": wheelTextColor(primary),
     "--pp-accent": accent,
     "--pp-rim": rim,
   } as React.CSSProperties;

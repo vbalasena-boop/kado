@@ -2,18 +2,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { AuthRetryableFetchError, AuthSessionMissingError } from "@supabase/supabase-js";
 
-const m = vi.hoisted(() => ({ getUser: vi.fn(), rows: vi.fn(), insert: vi.fn() }));
+const m = vi.hoisted(() => ({ getUser: vi.fn(), rows: vi.fn(), insert: vi.fn(), del: vi.fn(), delUser: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock("@/lib/report", () => ({ reportError: vi.fn() }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: async () => true, clientIp: () => "ip" }));
 vi.mock("@/lib/supabase/ssr", () => ({ createSSRClient: async () => ({ auth: { getUser: m.getUser } }) }));
 vi.mock("@/lib/supabase/admin", () => ({
   getAdminClient: () => ({
+    auth: { admin: { deleteUser: m.delUser } },
     from: () => {
       const q = {
         select: () => q, eq: () => q, limit: () => q,
         order: () => Object.assign(Promise.resolve(m.rows()), q),
         maybeSingle: async () => m.rows(),
+        delete: () => { m.del(); return q; },
         insert: (p: unknown) => { m.insert(p); return q; },
       };
       return q;
@@ -24,6 +26,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 import { getMyBusiness, ServiceUnavailableError } from "@/lib/auth";
 import { merchantRoute } from "@/lib/api";
 import { POST as onboarding } from "@/app/api/onboarding/route";
+import { POST as supprimerCompte } from "@/app/api/dashboard/delete-account/route";
 
 const panne = { data: null, error: { code: "57P03", message: "cannot connect" } };
 const req = () => new NextRequest("http://localhost/api/x", { method: "POST", body: JSON.stringify({ name: "Café" }) });
@@ -53,6 +56,12 @@ describe("panne de la base ou de l'authentification", () => {
     const handler = vi.fn();
     expect((await merchantRoute({ handler })(req())).status).toBe(503);
     expect(handler).not.toHaveBeenCalled();
+  });
+  it("ne supprime rien si la liste des commerces est illisible", async () => {
+    m.rows.mockReturnValue(panne);
+    await expect(supprimerCompte(req())).rejects.toBeInstanceOf(ServiceUnavailableError);
+    expect(m.del).not.toHaveBeenCalled();
+    expect(m.delUser).not.toHaveBeenCalled();
   });
   it("ne crée pas un second commerce pendant une panne", async () => {
     m.rows.mockReturnValue(panne);

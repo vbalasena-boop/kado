@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   invoice: { parent: { subscription_details: { subscription: "sub_1" } } } as any,
   charge: {} as any,
   email: vi.fn(),
+  payments: vi.fn(),
 }));
 function db() {
   return { from(table: string) {
@@ -30,6 +31,7 @@ function db() {
 vi.mock("@/lib/supabase/admin", () => ({ getAdminClient: () => db() }));
 vi.mock("@/lib/stripe", () => ({ getStripe: () => ({
   webhooks: { constructEvent: () => state.event },
+  invoicePayments: { list: state.payments },
   invoices: { retrieve: async () => state.invoice },
   charges: { retrieve: async () => state.charge },
 }) }));
@@ -43,6 +45,7 @@ beforeEach(() => {
   process.env.STRIPE_WEBHOOK_SECRET = "test";
   process.env.ADMIN_EMAILS = "admin@example.test";
   state.email.mockReset();
+  state.payments.mockReset().mockResolvedValue({ data: [] });
   state.invoice = { parent: { subscription_details: { subscription: "sub_1" } } };
   state.charge = { customer: "cus_1", amount: 2000, amount_refunded: 2000, invoice: "in_1" };
   state.event = { type: "charge.refunded", data: { object: state.charge } };
@@ -67,6 +70,20 @@ describe("commissions sécurisées", () => {
     expect((await post()).status).toBe(200);
     expect(JSON.stringify(state.tables)).toBe(snapshot);
     expect(state.email).not.toHaveBeenCalled();
+  });
+  it("annule aussi avec les versions récentes de Stripe, sans charge.invoice", async () => {
+    delete state.charge.invoice;
+    state.charge.payment_intent = "pi_1";
+    state.payments.mockResolvedValue({ data: [{ invoice: "in_1" }] });
+    expect((await post()).status).toBe(200);
+    expect(state.payments).toHaveBeenCalledWith(expect.objectContaining({ payment: { type: "payment_intent", payment_intent: "pi_1" } }));
+    expect(state.tables.affiliate_commissions[0].status).toBe("canceled");
+  });
+  it("ignore le remboursement d'un paiement sans facture (commande, installation)", async () => {
+    delete state.charge.invoice;
+    state.charge.payment_intent = "pi_2";
+    expect((await post()).status).toBe(200);
+    expect(state.tables.affiliate_commissions[0].status).toBe("due");
   });
   it.each(["partial", "no_invoice", "not_subscription"])("ignore %s", async kind => {
     if (kind === "partial") state.charge.amount_refunded = 100;
