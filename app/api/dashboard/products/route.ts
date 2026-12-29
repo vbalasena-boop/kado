@@ -75,11 +75,12 @@ export const POST = merchantRoute({
         .eq("business_id", business.id)
         .maybeSingle();
       if (!p) return Response.json({ error: "not_found" }, { status: 404 });
-      await db
+      const { error } = await db
         .from("products")
         .update({ active: !p.active })
         .eq("id", p.id)
         .eq("business_id", business.id);
+      if (error) throw error;
       return Response.json({ ok: true });
     }
 
@@ -108,20 +109,22 @@ export const POST = merchantRoute({
     }
 
     if (body.action === "remove_image" && body.id) {
-      await db
+      const { error } = await db
         .from("products")
         .update({ image_url: null })
         .eq("id", body.id)
         .eq("business_id", business.id);
+      if (error) throw error;
       return Response.json({ ok: true });
     }
 
     if (body.action === "delete" && body.id) {
-      await db
+      const { error } = await db
         .from("products")
         .delete()
         .eq("id", body.id)
         .eq("business_id", business.id);
+      if (error) throw error;
       return Response.json({ ok: true });
     }
 

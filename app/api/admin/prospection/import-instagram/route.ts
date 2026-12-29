@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { adminRoute } from "@/lib/api";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/db-pages";
 import { PROSPECT_SEGMENTS } from "@/lib/prospection/types";
 import { scoreProspect } from "@/lib/prospection/score";
 import {
@@ -36,13 +37,16 @@ export const POST = adminRoute({
     const category = body.category ?? "autre";
 
     // Dédup : on écarte les comptes déjà en base (insensible à la casse).
-    const { data: existing } = await db
-      .from("prospects")
-      .select("instagram_handle")
-      .not("instagram_handle", "is", null)
-      .limit(10000);
+    const existing = await fetchAllRows<{ instagram_handle: string }>((from, to) =>
+      db
+        .from("prospects")
+        .select("instagram_handle")
+        .not("instagram_handle", "is", null)
+        .order("id")
+        .range(from, to)
+    );
     const known = new Set(
-      (existing ?? []).map((r) => String(r.instagram_handle).toLowerCase())
+      existing.map((r) => String(r.instagram_handle).toLowerCase())
     );
 
     const toInsert = handles.filter((h) => !known.has(h));

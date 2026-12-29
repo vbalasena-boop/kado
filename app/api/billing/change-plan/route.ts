@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { getMyBusiness } from "@/lib/auth";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { reportError } from "@/lib/report";
 import { getStripe } from "@/lib/stripe";
 
 export const dynamic = "force-dynamic";
@@ -38,9 +39,10 @@ export async function POST(req: NextRequest) {
 
   const db = getAdminClient();
 
+  // Sans abonnement Stripe, la formule se choisit au paiement : l'écrire ici
+  // donnerait accès à une formule supérieure sans rien facturer.
   if (!business.stripe_subscription_id) {
-    await db.from("businesses").update({ plan }).eq("id", business.id);
-    return Response.json({ ok: true });
+    return Response.json({ error: "subscribe_first" }, { status: 409 });
   }
 
   const newPriceId = PRICE_MAP[plan];
@@ -48,8 +50,7 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "essentiel_price_not_configured" }, { status: 500 });
   }
   if (!newPriceId) {
-    await db.from("businesses").update({ plan }).eq("id", business.id);
-    return Response.json({ ok: true });
+    return Response.json({ error: "no_price_configured" }, { status: 500 });
   }
 
   const stripe = getStripe();
@@ -74,7 +75,10 @@ export async function POST(req: NextRequest) {
     proration_behavior: "create_prorations",
   });
 
-  await db.from("businesses").update({ plan }).eq("id", business.id);
+  // Stripe a déjà changé la formule : si l'écriture échoue, le webhook
+  // d'abonnement la rattrape. On signale sans annoncer un échec.
+  const { error } = await db.from("businesses").update({ plan }).eq("id", business.id);
+  if (error) reportError(error, { where: "billing/change-plan" });
 
   return Response.json({ ok: true });
 }

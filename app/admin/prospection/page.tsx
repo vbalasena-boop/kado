@@ -1,5 +1,6 @@
 import { getAdminUser } from "@/lib/admin-guard";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/db-pages";
 import ProspectionClient, { type ProspectRow, type Stats } from "./ProspectionClient";
 import type { ProspectStatus } from "@/lib/prospection/types";
 import {
@@ -58,10 +59,19 @@ export default async function ProspectionPage() {
   // --- Indicateurs (E2) ---
   let stats: Stats | null = null;
   if (!error) {
-    const { data: all } = await admin
-      .from("prospects")
-      .select("status, email, instagram_handle, city, category")
-      .limit(5000);
+    const rows = await fetchAllRows<{
+      status: string;
+      email: string | null;
+      instagram_handle: string | null;
+      city: string | null;
+      category: string | null;
+    }>((from, to) =>
+      admin
+        .from("prospects")
+        .select("status, email, instagram_handle, city, category")
+        .order("id")
+        .range(from, to)
+    );
 
     const startOfDay = new Date();
     startOfDay.setHours(0, 0, 0, 0);
@@ -75,7 +85,6 @@ export default async function ProspectionPage() {
           .gte("created_at", todayIso)
       ).count ?? 0;
 
-    const rows = all ?? [];
     const byStatus: Record<string, number> = {};
     let withEmail = 0;
     let withInstagram = 0;

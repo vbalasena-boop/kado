@@ -67,6 +67,20 @@ export async function POST(req: NextRequest) {
   const origin = new URL(req.url).origin;
 
   try {
+    // Un abonnement encore en cours chez Stripe : un second paiement ferait
+    // payer deux fois. On vérifie l'état réel (un abonnement résilié passe).
+    if (biz.stripe_subscription_id) {
+      const current = await stripe.subscriptions
+        .retrieve(biz.stripe_subscription_id)
+        .catch((e: { code?: string }) => {
+          if (e?.code === "resource_missing") return null;
+          throw e;
+        });
+      if (current && !["canceled", "incomplete_expired"].includes(current.status)) {
+        return Response.json({ error: "already_subscribed" }, { status: 409 });
+      }
+    }
+
     // Client Stripe : on réutilise l'existant seulement s'il est valide
     // dans le mode courant (sinon on le recrée — utile après un test→live).
     let customerId = (biz as any).stripe_customer_id as string | null;
@@ -91,7 +105,8 @@ export async function POST(req: NextRequest) {
         .eq("id", biz.id);
     }
 
-    await db.from("businesses").update({ plan }).eq("id", biz.id);
+    // La formule n'est écrite qu'au paiement (webhook) : sinon il suffirait
+    // d'ouvrir puis d'abandonner la page de paiement pour en changer.
     // Adresse fournie pour l'installation sur place (tolérant)
     if (address) {
       await db.from("businesses").update({ address }).eq("id", biz.id);

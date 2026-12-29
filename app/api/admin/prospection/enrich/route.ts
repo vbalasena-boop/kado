@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { adminRoute } from "@/lib/api";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/db-pages";
 import { enrichWebsite } from "@/lib/prospection/enrich";
 import {
   serperConfigured,
@@ -56,30 +57,33 @@ export const POST = adminRoute({
 
     // Prospects déjà tentés (marqueur `enrich_scanned`) — on ne les repasse pas,
     // pour AVANCER dans la liste à chaque clic au lieu de tourner sur les mêmes.
-    const { data: scannedEvents } = await db
-      .from("prospect_events")
-      .select("prospect_id")
-      .eq("type", "enrich_scanned")
-      .limit(20000);
-    const scannedIds = new Set((scannedEvents ?? []).map((e) => e.prospect_id as string));
+    const scannedEvents = await fetchAllRows<{ prospect_id: string }>((from, to) =>
+      db
+        .from("prospect_events")
+        .select("prospect_id")
+        .eq("type", "enrich_scanned")
+        .order("id")
+        .range(from, to)
+    );
+    const scannedIds = new Set(scannedEvents.map((e) => e.prospect_id));
 
     // Prospects avec un site, à qui il manque l'email OU l'Instagram.
     // Avec l'étage payant (Serper), on peut aussi enrichir des prospects SANS
     // site (recherche du compte/du site). Sinon, on se limite à ceux qui ont un site.
     const useSerper = serperConfigured();
-    let q = db
-      .from("prospects")
-      .select(
-        "id, name, city, website, email, instagram_handle, google_rating, google_reviews_count, google_last_review_at"
-      )
-      .or("email.is.null,instagram_handle.is.null")
-      .limit(1000);
-    if (!useSerper) q = q.not("website", "is", null);
-    const { data, error } = await q;
-    if (error) return Response.json({ error: "db_error" }, { status: 500 });
+    // Toute la liste : limitée à 1 000, elle se vidait une fois ceux-là tentés.
+    const data = await fetchAllRows<Row>((from, to) => {
+      const q = db
+        .from("prospects")
+        .select(
+          "id, name, city, website, email, instagram_handle, google_rating, google_reviews_count, google_last_review_at"
+        )
+        .or("email.is.null,instagram_handle.is.null");
+      return (useSerper ? q : q.not("website", "is", null)).order("id").range(from, to);
+    });
 
     // On écarte les fiches déjà tentées, puis on prend le prochain lot.
-    const candidates = ((data ?? []) as Row[]).filter((r) => !scannedIds.has(r.id));
+    const candidates = data.filter((r) => !scannedIds.has(r.id));
     const rows = candidates.slice(0, limit);
     let enriched = 0;
     let emailsFound = 0;

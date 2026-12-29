@@ -4,6 +4,8 @@ Ce fichier est un instantané historique de constats de revue. Plusieurs éléme
 
 Les éléments marqués « Ask-First » ou comme décision produit/RGPD restent des choix à valider séparément ; ils ne sont pas des défauts de code à corriger sans décision, notamment la collecte de métadonnées de consentement et la déduplication générique de tous les événements Stripe.
 
+**Passe du 29 décembre 2026** : les erreurs Supabase encore ignorées sur la facturation, les envois automatiques, la prospection et la caisse sont traitées. Restent uniquement des choix de produit ou de conformité (métadonnées de consentement, accusé de réception de la bannière avis, déduplication générique des événements Stripe).
+
 - source_spec: `_bmad-output/implementation-artifacts/spec-9-1-configurer-actions-declenchantes-non-avis.md`
   summary: Les blocs `update` « tolérants » de `app/api/dashboard/wheel/route.ts` (play_alerts, monthly_draw, draw, trigger_actions) avalent les erreurs Supabase renvoyées via `{ error }` (le client ne « throw » pas), donc le `try/catch` ne les capte pas — un échec réel (RLS, contrainte, connectivité) est silencieusement ignoré et la route renvoie quand même `{ ok: true }`.
   evidence: Pattern pré-existant (antérieur à la story 9.1, qui l'a seulement suivi pour trigger_actions). Réel : le client supabase-js résout la promesse avec `{ error }` au lieu de lever ; corriger en inspectant `error` et en n'ignorant que le code « colonne absente » (42703). À traiter globalement sur tous les blocs tolérants.

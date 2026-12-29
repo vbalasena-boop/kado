@@ -31,6 +31,8 @@ export const POST = merchantRoute({
       .eq("business_id", business.id)
       .eq("prize_code", code)
       .maybeSingle();
+    // Lecture en panne ≠ code inconnu.
+    if (playRes.error) throw playRes.error;
     const play = playRes.data;
 
     if (!play) return Response.json({ status: "not_found" });
@@ -83,7 +85,7 @@ export const POST = merchantRoute({
     if (onePerDay && (play as { player_id?: string | null }).player_id) {
       const startOfDay = new Date();
       startOfDay.setHours(0, 0, 0, 0);
-      const { data: sameDay } = await db
+      const { data: sameDay, error: sameDayError } = await db
         .from("plays")
         .select("id")
         .eq("business_id", business.id)
@@ -92,18 +94,25 @@ export const POST = merchantRoute({
         .not("redeemed_at", "is", null)
         .gte("redeemed_at", startOfDay.toISOString())
         .limit(1);
+      if (sameDayError) throw sameDayError;
       if (sameDay && sameDay.length > 0) {
         return Response.json({ status: "daily_limit", prize: label });
       }
     }
 
     if (body.action === "redeem") {
-      const { error } = await db
+      const redeemedAt = new Date().toISOString();
+      const { data: done, error } = await db
         .from("plays")
-        .update({ redeemed_at: new Date().toISOString() })
+        .update({ redeemed_at: redeemedAt })
         .eq("id", play.id)
-        .is("redeemed_at", null); // évite la double validation concurrente
+        .is("redeemed_at", null) // évite la double validation concurrente
+        .select("id");
       if (error) return Response.json({ error: "update_failed" }, { status: 500 });
+      // Validé entre-temps sur une autre caisse : ne pas remettre deux cadeaux.
+      if (!done || done.length === 0) {
+        return Response.json({ status: "already", prize: label, redeemed_at: redeemedAt });
+      }
       return Response.json({ status: "redeemed", prize: label });
     }
 

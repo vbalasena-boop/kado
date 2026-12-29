@@ -58,10 +58,13 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    await db
+    // Facturation déjà modifiée : un échec d'écriture doit se voir. Réessayer
+    // est sans risque, l'article Stripe existant est reconnu.
+    const { error } = await db
       .from("businesses")
       .update({ campaigns_addon: enable })
       .eq("id", business.id);
+    if (error) throw error;
 
     return Response.json({ ok: true, enabled: enable });
   } catch (e: any) {

@@ -172,11 +172,12 @@ export const POST = merchantRoute({
     const db = getAdminClient();
 
     // Réglages fidélité
-    const { data: cfg } = await db
+    const { data: cfg, error: cfgError } = await db
       .from("wheel_configs")
       .select("loyalty_enabled, loyalty_goal, loyalty_reward, loyalty_reward_emoji")
       .eq("business_id", business.id)
       .maybeSingle();
+    if (cfgError) throw cfgError;
     if (!cfg?.loyalty_enabled) {
       return Response.json({ status: "loyalty_off" });
     }
@@ -193,7 +194,8 @@ export const POST = merchantRoute({
     cardQ = isCode
       ? cardQ.eq("code", query.toUpperCase())
       : cardQ.eq("email", query.toLowerCase());
-    const { data: card } = await cardQ.maybeSingle();
+    const { data: card, error: cardError } = await cardQ.maybeSingle();
+    if (cardError) throw cardError;
     if (!card) return Response.json({ status: "not_found" });
 
     const view = (c: {

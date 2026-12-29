@@ -30,16 +30,19 @@ export async function GET(req: NextRequest) {
 
   try {
     const db = getAdminClient();
-    await db
+    const { error } = await db
       .from("suppression_list")
       .upsert({ email, reason: "unsubscribed" }, { onConflict: "email" });
+    // Ne jamais annoncer une désinscription qui n'a pas été enregistrée.
+    if (error) throw error;
     // Marque les prospects correspondants comme exclus (best-effort).
-    await db
+    const { error: prospectError } = await db
       .from("prospects")
       .update({ status: "excluded", exclude_reason: "désinscrit", updated_at: new Date().toISOString() })
       .eq("email", email);
+    if (prospectError) reportError(prospectError, { where: "prospection.unsubscribe.prospect" });
   } catch (err) {
-    reportError(err, { where: "prospection.unsubscribe", email });
+    reportError(err, { where: "prospection.unsubscribe" });
     return page("Une erreur est survenue. Merci de réessayer plus tard.");
   }
 

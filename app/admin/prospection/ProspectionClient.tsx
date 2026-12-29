@@ -516,7 +516,7 @@ export default function ProspectionClient({
   }
 
   async function clearSuppression() {
-    if (!window.confirm("Vider la liste de suppression ? Les adresses écartées (bounces/désinscriptions) redeviendront contactables.")) return;
+    if (!window.confirm("Vider la liste de suppression ? Les adresses invalides ou en erreur redeviendront contactables. Les personnes désinscrites restent exclues.")) return;
     setMessage(null);
     try {
       const res = await fetch("/api/admin/prospection/clear-suppression", { method: "POST" });

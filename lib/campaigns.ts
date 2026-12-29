@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { emailLayout } from "@/lib/email";
 import { unsubToken } from "@/lib/unsub";
+import { isMissingColumnError } from "@/lib/db-errors";
+import { fetchAllRows } from "@/lib/db-pages";
 
 export const SITE = "https://kado-app.fr";
 /** Garde-fou technique : toute la base part (étalée), dans cette limite. */
@@ -22,33 +24,47 @@ export function escapeHtml(s: string) {
     .replace(/'/g, "&#39;");
 }
 
-/** Audience opt-in dédupliquée d'un commerce (leads + fidélité). */
+/**
+ * Audience opt-in dédupliquée d'un commerce (leads + fidélité).
+ * Lève une erreur si une liste est illisible : une audience vide « par panne »
+ * ferait classer la campagne comme envoyée sans aucun envoi.
+ */
 export async function buildCampaignAudience(
   db: SupabaseClient,
-  businessId: string
+  businessId: string,
+  max = MAX_RECIPIENTS
 ): Promise<string[]> {
   const emails = new Set<string>();
-  const { data: leads } = await db
-    .from("leads")
-    .select("email, unsubscribed_at")
-    .eq("business_id", businessId)
-    .not("email", "is", null);
-  for (const l of leads ?? []) {
+  type Row = { email: string | null; unsubscribed_at: string | null };
+  const leads = await fetchAllRows<Row>((from, to) =>
+    db
+      .from("leads")
+      .select("email, unsubscribed_at")
+      .eq("business_id", businessId)
+      .not("email", "is", null)
+      .order("id")
+      .range(from, to)
+  );
+  for (const l of leads) {
     if (l.email && !l.unsubscribed_at) emails.add(l.email.toLowerCase());
   }
   try {
-    const { data: cards } = await db
-      .from("loyalty_cards")
-      .select("email, marketing_ok, unsubscribed_at")
-      .eq("business_id", businessId)
-      .eq("marketing_ok", true);
-    for (const c of cards ?? []) {
+    const cards = await fetchAllRows<Row>((from, to) =>
+      db
+        .from("loyalty_cards")
+        .select("email, unsubscribed_at")
+        .eq("business_id", businessId)
+        .eq("marketing_ok", true)
+        .order("id")
+        .range(from, to)
+    );
+    for (const c of cards) {
       if (c.email && !c.unsubscribed_at) emails.add(c.email.toLowerCase());
     }
-  } catch {
-    /* colonnes absentes */
+  } catch (e) {
+    if (!isMissingColumnError(e)) throw e;
   }
-  return [...emails].slice(0, MAX_RECIPIENTS);
+  return [...emails].slice(0, max);
 }
 
 /** Construit les e-mails d'une campagne (désinscription signée incluse). */

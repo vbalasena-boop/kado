@@ -204,6 +204,8 @@ export default function BillingClient({
             ? "Abonnement non configuré (tarif Stripe manquant)."
             : d.error === "setup_not_configured"
             ? "Option installation non configurée (tarif Stripe manquant)."
+            : d.error === "already_subscribed"
+            ? "Vous avez déjà un abonnement en cours. Utilisez « Gérer mon abonnement »."
             : d.detail
             ? `Erreur Stripe : ${d.detail}`
             : "Action indisponible."
