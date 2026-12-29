@@ -377,7 +377,7 @@ export default async function DashboardHome(
         </span>
       </p>
       {bizRef && (
-        <p className="muted" style={{ marginTop: -6, fontSize: 12.5 }}>
+        <p className="muted" style={{ margin: "-6px 0 14px", fontSize: 12.5 }}>
           🔖 Votre identifiant : <b>{bizRef}</b> — indiquez-le à l'assistance
           pour être retrouvé plus vite.
         </p>

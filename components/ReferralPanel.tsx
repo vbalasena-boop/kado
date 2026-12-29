@@ -86,7 +86,7 @@ export default async function ReferralPanel({
               fontWeight: 700,
               letterSpacing: ".04em",
               textTransform: "uppercase",
-              opacity: 0.6,
+              opacity: 0.8,
               marginBottom: 6,
             }}
           >

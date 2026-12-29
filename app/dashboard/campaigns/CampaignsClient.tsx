@@ -22,6 +22,7 @@ const CHANNEL_ICON: Record<string, string> = {
 
 function fmtDate(s: string) {
   return new Date(s).toLocaleDateString("fr-FR", {
+    timeZone: "Europe/Paris",
     day: "2-digit",
     month: "short",
     year: "numeric",

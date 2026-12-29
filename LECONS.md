@@ -16,3 +16,8 @@ Format : `date — sujet — ce qui a marché / piège / décision` (3 lignes ma
 - Marche : épingler en CSS sous `@media (scripting: enabled)` + mouvement normal ; le HTML serveur reste l'état final, sans saut.
 - Piège : un ancêtre `overflow: hidden` casse `position: sticky` (`clip` non) ; un seuil d'apparition à 20 % laisse vides les blocs plus hauts que l'écran.
 - Décision : `--pepper` pour aplats et grands titres, `--pepper-text` pour textes et boutons (test de contraste automatique).
+
+## 2026-12-29 espace commerçant connecté
+- Marche : Postgres jetable + PostgREST + fausse auth locale permet de visiter `/dashboard` connecté sans toucher à la production.
+- Piège : `toLocaleString` sans `timeZone` diffère entre serveur (UTC) et navigateur → erreur d'hydratation ; `display` en CSS annule l'attribut `hidden`.
+- Piège : `stripe_customer_id`, `stripe_subscription_id` et `collect_email` existent en production mais dans aucune migration.

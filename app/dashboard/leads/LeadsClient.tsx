@@ -88,7 +88,7 @@ export default function LeadsClient({
                     <td>{l.email || "—"}</td>
                     <td>{l.phone || "—"}</td>
                     <td className="admin-email">
-                      {new Date(l.created_at).toLocaleDateString("fr-FR")}
+                      {new Date(l.created_at).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}
                     </td>
                   </tr>
                 ))}
