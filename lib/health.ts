@@ -60,6 +60,52 @@ const STRIPE_PRICES: [string, "recurring" | "one_time", string][] = [
   ["STRIPE_PRICE_SETUP_ONSITE", "one_time", "Installation 129 €"],
 ];
 
+/** Événements dont dépendent l'abonnement, les remboursements et les litiges. */
+export const STRIPE_EVENTS = [
+  "checkout.session.completed",
+  "customer.subscription.updated",
+  "customer.subscription.deleted",
+  "invoice.payment_failed",
+  "charge.refunded",
+  "charge.dispute.created",
+];
+
+/**
+ * Webhook Stripe : actif ET abonné à tous les événements utiles. Un second
+ * webhook (Connect) peut viser la même adresse mais ne reçoit pas les paiements
+ * de la plateforme : les événements doivent donc tous être sur UN SEUL webhook.
+ */
+export function checkStripeWebhook(
+  hooks: { status: string; url: string; enabled_events: string[] }[]
+): HealthCheck {
+  const name = "Webhook Stripe";
+  const active = hooks.filter(
+    (h) => h.status === "enabled" && h.url.includes("/api/billing/webhook")
+  );
+  if (!active.length) {
+    return {
+      name,
+      ok: false,
+      detail:
+        "Aucun webhook actif vers /api/billing/webhook — les paiements ne mettront pas les comptes à jour !",
+    };
+  }
+  const missing = active
+    .map((h) =>
+      h.enabled_events.includes("*")
+        ? []
+        : STRIPE_EVENTS.filter((e) => !h.enabled_events.includes(e))
+    )
+    .sort((a, b) => a.length - b.length)[0];
+  return {
+    name,
+    ok: missing.length === 0,
+    detail: missing.length
+      ? `Événements à cocher dans Stripe (Développeurs → Webhooks) : ${missing.join(", ")}`
+      : undefined,
+  };
+}
+
 /**
  * Lance toutes les vérifications de santé de la plateforme.
  * Chaque contrôle est indépendant : un échec n'empêche pas les autres.
@@ -137,20 +183,11 @@ export async function runHealthChecks(): Promise<HealthCheck[]> {
     });
   }
 
-  // 4) Stripe : le webhook de production est bien en place
+  // 4) Stripe : le webhook de production est en place et reçoit les bons événements
   try {
     const stripe = getStripe();
     const hooks = await stripe.webhookEndpoints.list({ limit: 20 });
-    const found = hooks.data.find(
-      (h) => h.status === "enabled" && h.url.includes("/api/billing/webhook")
-    );
-    checks.push({
-      name: "Webhook Stripe",
-      ok: !!found,
-      detail: found
-        ? undefined
-        : "Aucun webhook actif vers /api/billing/webhook — les paiements ne mettront pas les comptes à jour !",
-    });
+    checks.push(checkStripeWebhook(hooks.data));
   } catch (e: any) {
     checks.push({
       name: "Webhook Stripe",

@@ -31,3 +31,8 @@ Format : `date — sujet — ce qui a marché / piège / décision` (3 lignes ma
 - Piège : Stripe a retiré `charge.invoice` ; les remboursements d'abonnement passaient inaperçus (commission, parrainage). Passer par `invoicePayments.list` avec le PaymentIntent.
 - Piège : `next dev` modifie `AGENTS.md` ; le restaurer avant de committer.
 - Décision : colonnes historiques de production ajoutées aux migrations, une base neuve fonctionne désormais.
+
+## 2026-12-29 contrôle du webhook Stripe
+- Marche : le contrôle de santé du site lit Stripe avec sa propre clé ; y ajouter une vérification évite de demander une clé au fondateur.
+- Piège : un webhook Connect peut viser la même adresse ; ne pas additionner les événements de deux webhooks.
+- Décision : le contrôle quotidien alerte si un événement indispensable n'est pas coché.
