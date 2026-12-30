@@ -51,3 +51,8 @@ Format : `date — sujet — ce qui a marché / piège / décision` (3 lignes ma
 - Piège : corriger un compteur ne corrige pas la liste à côté ; vérifier les deux dans le navigateur (compteur 1 537, liste 500).
 - Piège : `.in("…", ids)` avec plus de mille identifiants rend l'adresse de la requête trop longue ; lire la table par pages.
 - Marche : lancer vitest sans les variables du serveur local, sinon les liens des e-mails de prospection changent.
+
+## 2026-12-30 statistiques admin figées
+- Piège : l'API Supabase refuse un `DELETE` sans `WHERE`, même dans une fonction ; l'éditeur SQL, lui, l'accepte.
+- Piège : `cron_daily_last_run` à jour ne prouve pas que toutes les sections ont réussi ; regarder les erreurs.
+- Marche : les journaux Supabase (`query_logs`) gardent 24 h, ceux de Vercel 1 h seulement.
